@@ -1230,7 +1230,8 @@ window.addEventListener('unhandledrejection',function(e){show('Error: '+(e.reaso
   let baseStorage = null;
   function installLocalStorageShim(){
     const LS_PREFIX = "session-journal::";
-    baseStorage = {
+    // old backend: localStorage (only ~5 MB per site - far too small for entries with screenshots). Kept as a fallback.
+    const lsStore = {
       async get(key){
         const raw = localStorage.getItem(LS_PREFIX + key);
         if(raw === null) return null;
@@ -1255,6 +1256,71 @@ window.addEventListener('unhandledrejection',function(e){show('Error: '+(e.reaso
           }
         }
         return { keys, prefix, shared: false };
+      }
+    };
+
+    // main backend: IndexedDB (hundreds of MB). Anything already saved in localStorage is moved over once.
+    let dbp = null;
+    function openDb(){
+      if(dbp) return dbp;
+      dbp = new Promise((resolve, reject) => {
+        const r = indexedDB.open("session-journal", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("kv");
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+        r.onblocked = () => reject(new Error("IndexedDB blocked"));
+      }).then(async db => { await migrateFromLocalStorage(db); return db; });
+      return dbp;
+    }
+    async function migrateFromLocalStorage(db){
+      const moved = [];
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith(LS_PREFIX)) moved.push(k);
+      }
+      if(!moved.length) return;
+      await new Promise((resolve, reject) => {
+        const t = db.transaction("kv", "readwrite"), st = t.objectStore("kv");
+        for(const k of moved){
+          const short = k.slice(LS_PREFIX.length), v = localStorage.getItem(k);
+          const g = st.getKey(short);
+          g.onsuccess = () => { if(g.result === undefined) st.put(v, short); };   // never overwrite newer data
+        }
+        t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error);
+      });
+      for(const k of moved){ try{ localStorage.removeItem(k); }catch(e){} }       // free the quota only after the copy succeeded
+    }
+    const run = (mode, fn) => openDb().then(db => new Promise((resolve, reject) => {
+      const t = db.transaction("kv", mode); let out;
+      const r = fn(t.objectStore("kv")); if(r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => resolve(out); t.onerror = () => reject(t.error); t.onabort = () => reject(t.error);
+    }));
+    let idbOk = ("indexedDB" in window) ? null : false;                              // null = not tested yet
+    async function backend(){
+      if(idbOk === null){ try{ await openDb(); idbOk = true; }catch(err){ console.warn("IndexedDB unavailable, using localStorage", err); idbOk = false; } }
+      return idbOk;
+    }
+    baseStorage = {
+      async get(key){
+        if(!(await backend())) return lsStore.get(key);
+        const v = await run("readonly", st => st.get(key));
+        return v === undefined ? null : { key, value: v, shared: false };
+      },
+      async set(key, value){
+        if(!(await backend())) return lsStore.set(key, value);
+        await run("readwrite", st => st.put(value, key));
+        return { key, value, shared: false };
+      },
+      async delete(key){
+        if(!(await backend())) return lsStore.delete(key);
+        const existed = (await run("readonly", st => st.getKey(key))) !== undefined;
+        await run("readwrite", st => st.delete(key));
+        return { key, deleted: existed, shared: false };
+      },
+      async list(prefix=""){
+        if(!(await backend())) return lsStore.list(prefix);
+        const all = await run("readonly", st => st.getAllKeys());
+        return { keys: all.filter(k => typeof k === "string" && k.startsWith(prefix)), prefix, shared: false };
       }
     };
   }
@@ -1843,6 +1909,7 @@ window.addEventListener('unhandledrejection',function(e){show('Error: '+(e.reaso
     state.date = dateStr;
     $("#dateDisplay").textContent = formatDatePretty(dateStr);
     showToast(`Random day: ${formatDatePretty(dateStr)}`);
+    if(link) link.postMessage({ t:"day", date: dateStr });                  // -> backtester's date field
   });
   $("#f-time").addEventListener("input", e => state.time = e.target.value);
   $("#situationReport").addEventListener("input", e => state.situationReport = e.target.value);
@@ -2270,6 +2337,17 @@ function renderPriceImages(){
     URL.revokeObjectURL(url);
   }
 
+  // Saves a JSON file into the script's own logs/ folder through the local server. Returns "logs/..." or null (server not available).
+  async function postLog(name, data){
+    try{
+      const safe = name.replace(/[^\w.\- \/]/g, "_");
+      const r = await fetch("/api/log?name=" + encodeURIComponent(safe), { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(data, null, 2) });
+      if(!r.ok) return null;
+      const j = await r.json();
+      return j && j.path ? j.path : null;
+    }catch(err){ return null; }
+  }
+
   async function saveEntry(){
     const entry = collectEntry();
     const isUpdate = !!entry.id;
@@ -2303,10 +2381,11 @@ function renderPriceImages(){
       await saveIndex(index);
       state.id = id;
 
-      const wroteToFolder = await writeLogFileToFolder(entry, filename);
-      if(!wroteToFolder) downloadLogFile(entry, filename);
+      const savedTo = await postLog("entries/" + filename, entry);          // ./logs/entries/ (local server)
+      const wroteToFolder = savedTo ? false : await writeLogFileToFolder(entry, filename);
+      if(!savedTo && !wroteToFolder) downloadLogFile(entry, filename);
       const verb = isUpdate ? "Updated" : "Saved";
-      showToast(wroteToFolder ? `${verb} — file written to ${LOG_SUBFOLDER}/${filename}` : `${verb} — file downloaded as ${filename}`);
+      showToast(savedTo ? `${verb} — file written to ${savedTo}` : wroteToFolder ? `${verb} — file written to ${LOG_SUBFOLDER}/${filename}` : `${verb} — file downloaded as ${filename}`);
       checkJournalingReminder();
       maybeAutoSendToTelegram(entry);
     }catch(err){
@@ -3218,10 +3297,13 @@ function renderPriceImages(){
         if(res && res.value) all.push({ meta, entry: JSON.parse(res.value) });
       }catch(err){}
     }
+    const exportName = `session-journal-logs-${Date.now()}.json`;
+    const exportedTo = await postLog(exportName, all);                      // ./logs/ (local server)
+    if(exportedTo){ showToast(`Logs exported — ${exportedTo}`); return; }
     const blob = new Blob([JSON.stringify(all, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `session-journal-logs-${Date.now()}.json`;
+    a.href = url; a.download = exportName;
     a.click();
     URL.revokeObjectURL(url);
     showToast("Logs exported");
@@ -3266,6 +3348,7 @@ function renderPriceImages(){
       const data = JSON.parse(text);
       const items = Array.isArray(data) ? data : [data];
       const index = await loadIndex();
+      showToast(`Importing ${items.length} entr${items.length===1?"y":"ies"}…`);
       for(const item of items){
         const entry = item.entry || item;
         const meta = item.meta || {
@@ -3283,9 +3366,42 @@ function renderPriceImages(){
       $("#importInput").value = "";
     }catch(err){
       console.error(err);
-      showToast("Import failed — invalid file");
+      showToast("Import failed — " + ((err && err.message) ? err.message : "invalid file"));
     }
   });
+
+  // ---------------- link to the LIT Backtester (other window / screen) ----------------
+  // Both pages must be opened from the same address (http://localhost:8765).
+  const link = ("BroadcastChannel" in window) ? new BroadcastChannel("lit-link") : null;
+  const TF_MAP = { "1M":"M1", "5M":"M5", "15M":"M15", "1H":"H1", "4H":"H4", "D":"D", "W":"W" };
+  if(link){
+    link.onmessage = e => {
+      const m = e.data || {};
+      if(m.t === "ping"){ link.postMessage({ t:"journal-hello" }); return; }
+      if(m.t === "shot" && typeof m.dataUrl === "string" && m.dataUrl.startsWith("data:image/")){
+        state.priceImages.push(m.dataUrl);
+        state.priceImageTfs.push(TF_MAP[m.tf] || "");
+        renderPriceImages();
+        showToast("Chartshot added to Price Behavior");
+        link.postMessage({ t:"shot-ok" });
+      }else if(m.t === "rr"){
+        // fill the first empty trade row (or add one) with the levels only; everything else is left to you
+        let ri = state.entryRows.findIndex(r => !r.entry && !r.stop && !r.tp);
+        if(ri < 0){
+          state.entryRows.push({type:"",variation:"",size:"",entry:"",stop:"",tp:"",rr:"",posOverride:null,outcome:null});
+          ri = state.entryRows.length - 1;
+        }
+        const row = state.entryRows[ri];
+        row.entry = String(m.entry || ""); row.stop = String(m.stop || ""); row.tp = String(m.tp || "");
+        const auto = calcRR(row);
+        if(auto !== null) row.rr = auto.toFixed(2);
+        renderEntryTable();
+        showToast(`R:R levels sent to Trade ${ri + 1}`);
+        link.postMessage({ t:"rr-ok" });
+      }
+    };
+    link.postMessage({ t:"journal-hello" });
+  }
 
   // Start only after every declaration above (state, appRoot, ...) exists. Starting earlier crashed the page.
   startApp();

@@ -19,7 +19,9 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 #ind .wme{display:flex;flex-direction:column;gap:3px;margin:2px 0 4px 22px}#ind .wme input{font-size:12px;font-family:inherit;width:170px;padding:2px 5px;background:var(--bg);color:inherit;border:1px solid var(--bd);border-radius:3px}#ind .wme label{font-size:11px;opacity:.8;display:flex;gap:6px;align-items:center}#ind .wme small{opacity:.5;font-size:10px}
 #ind .chev{padding:0 7px;line-height:16px;margin-top:2px;background:var(--bg);opacity:.85}
 #dd{position:relative}#ddm{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:210px}
-#ddm.open{display:block}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
+#ddm.open{display:block}
+#jdot{font-size:11px;opacity:.35;margin:0 2px 0 6px;cursor:default}#jdot.on{color:#089981;opacity:1}
+#bk{position:relative}#bkm{display:none;position:absolute;top:100%;right:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:290px;max-width:380px}#bkm.open{display:block}#bkm button{display:block;width:100%;text-align:left;margin:1px 0}#bkm small{display:block;opacity:.55;padding:3px 6px 1px;font-size:10px;text-transform:uppercase;letter-spacing:.5px}#bkm i{float:right;opacity:.5;font-style:normal;margin-left:14px}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
 input[type=color]{padding:0;width:30px;height:24px}
 #sws{display:inline-flex;gap:3px;align-items:center;margin:0 4px}#sws i{width:16px;height:16px;border-radius:3px;border:1px solid var(--bd);cursor:pointer;display:inline-block}#sws i:hover{outline:2px solid var(--fg);outline-offset:1px}#colsv{padding:0 7px}
 </style></head><body>
@@ -36,9 +38,9 @@ input[type=color]{padding:0;width:30px;height:24px}
 <button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button>
 <button id="clr">Clear all drawings</button></div></span>
  <button id="undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷</button>
- <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="colsv" title="Save this colour">+</button><span id="sws" title="Click = use colour &middot; right-click = remove"></span><input id="lbl" placeholder="Rectangle label" spellcheck="false" style="display:none;width:130px"><button id="hp" title="Shortcuts">?</button>
+ <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="colsv" title="Save this colour">+</button><span id="sws" title="Click = use colour &middot; right-click = remove"></span><button id="rrj" title="Send entry / stop / target of the selected R:R tool to the journal" style="display:none">R:R &rarr; Journal</button><input id="lbl" placeholder="Rectangle label" spellcheck="false" style="display:none;width:130px"><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
- <button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it)">Shot</button><button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
+ <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it)">Shot</button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
 <div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
@@ -184,13 +186,13 @@ $('th').onclick=()=>setTheme(theme==='dark'?'light':'dark');$('eh').onchange=()=
 $('clr').onclick=()=>chart.removeOverlay();$('undo').onclick=undo;$('redo').onclick=redo;
 for(const ev of['mouseup','touchend','blur'])addEventListener(ev,()=>setTimeout(()=>{if(dragging){dragging=false;saveSoon()}},150));
 $('pair').onchange=e=>{stop();loadPair(e.target.value)};
-$('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and time first (New York time).');stop();
+$('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and time first (Berlin time).');stop();
  const [d,t]=v.split('T'),[y,mo,da]=d.split('-').map(Number),[hh,mm]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,hh,mm)/1000;u-=berOff(u-3600);
  let a=0,b=N-1;while(a<b){const m=(a+b)>>1;m1[m*5]<u?a=m+1:b=m}cur=a;apply()};
 const reg=(name,steps,fn,x)=>klinecharts.registerOverlay(Object.assign({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:fn},x||{}));
 reg('plainText',2,({coordinates:c,overlay})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:String(overlay.extendData||''),baseline:'middle'}}));
 reg('litRect',3,({coordinates:c,overlay})=>{if(c.length<2)return[];const poly={type:'polygon',attrs:{coordinates:[{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y},{x:c[1].x,y:c[1].y},{x:c[0].x,y:c[1].y}]}},t=overlay.extendData;
- return t?[poly,{type:'text',ignoreEvent:true,attrs:{x:Math.min(c[0].x,c[1].x)+6,y:Math.min(c[0].y,c[1].y)+5,text:String(t),align:'left',baseline:'top'}}]:poly});
+ return t?[poly,{type:'text',ignoreEvent:true,attrs:{x:(c[0].x+c[1].x)/2,y:(c[0].y+c[1].y)/2,text:String(t),align:'center',baseline:'middle'}}]:poly});
 reg('litCircle',3,({coordinates:c})=>c.length<2?[]:{type:'circle',attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)}});
 reg('litPoly',1000,({coordinates:c})=>c.length<2?[]:{type:'line',attrs:{coordinates:c}});
 reg('litUp',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y+4,text:'\u25B2',align:'center',baseline:'top'}}));
@@ -250,7 +252,7 @@ $('sws').onclick=e=>{const i=e.target.closest('i');if(!i)return;const c=SWS[+i.d
 $('sws').oncontextmenu=e=>{const i=e.target.closest('i');if(!i)return;e.preventDefault();SWS.splice(+i.dataset.i,1);saveSws()};
 drawSws();
 // rectangle label: the field shows up while a rectangle is selected
-function updLbl(){const i=$('lbl'),on=!!sel&&selN==='litRect';i.style.display=on?'':'none';if(on){const o=chart.getOverlayById(sel);i.value=(o&&o.extendData)||''}}
+function updLbl(){$('rrj').style.display=sel&&selN==='litRR'?'':'none';const i=$('lbl'),on=!!sel&&selN==='litRect';i.style.display=on?'':'none';if(on){const o=chart.getOverlayById(sel);i.value=(o&&o.extendData)||''}}
 $('lbl').oninput=e=>{if(sel&&selN==='litRect'){chart.overrideOverlay({id:sel,extendData:e.target.value});saveSoon();dirty=1}};
 $('lbl').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur()};
 // chartshot: composites every canvas of the chart area and stamps symbol + backtest day on it
@@ -268,10 +270,45 @@ async function shot(){if(!pair||!N){st('Nothing to capture yet');return}
  c.fillStyle=theme==='dark'?'#eee':'#222';c.textBaseline='middle';c.fillText(txt,x0+pad,y0+pad+fs/2);
  const blob=await new Promise(res=>cv.toBlob(res,'image/png'));if(!blob){st('Could not create the image');return}
  const ymd=F('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}),name=sym+'_'+ymd+'_'+hm.replace(':','')+'_'+tf+'.png';
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ let sent=false;
+ if(await journalOnline()){sent=await new Promise(res=>{shotAck=()=>{shotAck=null;res(true)};LINK.postMessage({t:'shot',tf,name,dataUrl:cv.toDataURL('image/jpeg',0.92)});setTimeout(()=>{shotAck=null;res(false)},3000)})}
+ if(!sent){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
  let copied=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}catch(e){}
- st('Chartshot saved: '+name+(copied?' (also copied to clipboard)':''))}
+ st(sent?'Chartshot sent to the journal (Price Behavior)'+(copied?' and copied':''):'Chartshot saved: '+name+(copied?' (also copied to clipboard)':''))}
 $('shot').onclick=shot;
+// ---------- link to the journal (open http://localhost:8765/journal on the other screen) ----------
+const LINK=('BroadcastChannel' in window)?new BroadcastChannel('lit-link'):null;let jSeen=0,jWait=null,shotAck=null;
+const jUp=()=>Date.now()-jSeen<15000;
+function jDot(){const d=$('jdot');d.className=jUp()?'on':'';d.title=jUp()?'Journal connected':'Journal not open (open /journal in the same browser)'}
+if(LINK){LINK.onmessage=e=>{const m=e.data||{};
+  if(m.t==='journal-hello'){jSeen=Date.now();jDot();if(jWait)jWait()}
+  else if(m.t==='shot-ok'){if(shotAck)shotAck()}
+  else if(m.t==='rr-ok')st('R:R levels sent to the journal')
+  else if(m.t==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(m.date)){const f=$('dt');f.value=m.date+'T00:00';f.style.outline='2px solid #2962ff';setTimeout(()=>f.style.outline='',1800);st('Journal day: '+m.date+' - press Go to')}};
+ LINK.postMessage({t:'ping'});setInterval(()=>{LINK.postMessage({t:'ping'});jDot()},5000)}
+const journalOnline=()=>!LINK?Promise.resolve(false):new Promise(res=>{let done=0;const fin=v=>{if(!done){done=1;jWait=null;res(v)}};jWait=()=>fin(true);LINK.postMessage({t:'ping'});setTimeout(()=>fin(false),500)});
+$('rrj').onclick=async()=>{const o=sel&&selN==='litRR'&&chart.getOverlayById(sel);if(!o||!o.points||o.points.length<2)return;
+ const P=o.points,E=P[0].value,S=P[1].value,T=(P[2]&&P[2].value!==undefined)?P[2].value:E-(S-E)*2,dp=SC===1e5?2:5,f=v=>Number(v).toFixed(dp);
+ if(!(await journalOnline())){st('Journal is not open - open http://localhost:8765/journal in the same browser');return}
+ LINK.postMessage({t:'rr',entry:f(E),stop:f(S),tp:f(T)})};
+// ---------- backup: everything the app keeps in this browser (drawings, saved colours, watermark, timing offset) ----------
+async function logPost(name,data){try{const r=await fetch('/api/log?name='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data,null,2)});if(!r.ok)return null;const j=await r.json();return j.path||null}catch(e){return null}}
+function backupData(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('lit_'))d[k]=localStorage.getItem(k)}return{app:'lit-backtester',version:1,savedAt:new Date().toISOString(),data:d}}
+function applyBackup(j){if(!j||j.app!=='lit-backtester'||typeof j.data!=='object'){st('That file is not a LIT backtester backup');return}
+ let n=0;for(const[k,v]of Object.entries(j.data))if(/^lit_[\w-]+$/.test(k)&&typeof v==='string'){try{localStorage.setItem(k,v);n++}catch(e){}}
+ st('Backup imported ('+n+' items) - reloading...');setTimeout(()=>location.reload(),700)}
+async function bkExport(){const b=backupData(),n=Object.keys(b.data).length,name='backtester-backup-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.json';
+ const p=await logPost(name,b);if(p){st('Backup saved: '+p+' ('+n+' items)');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();st('Backup downloaded: '+name)}
+async function bkMenu(){const m=$('bkm');let list=[];try{list=(await (await fetch('/api/logs')).json()).filter(x=>/^backtester-backup/.test(x.name)).slice(0,6)}catch(e){}
+ m.innerHTML='<button data-a="exp">Export backup now <i>to /logs</i></button><small>Import from /logs</small>'+(list.length?list.map(x=>'<button data-a="imp" data-n="'+x.name+'">'+x.name.replace(/^backtester-backup-|\.json$/g,'')+'<i>'+new Date(x.mtime).toLocaleString()+'</i></button>').join(''):'<small style="text-transform:none">no backups in /logs yet</small>')+'<button data-a="file">Import from a file...</button><input type="file" id="bkf" accept=".json" style="display:none">';
+ m.classList.add('open');$('bkf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyBackup(JSON.parse(await f.text()))}catch(x){st('Could not read that file')}}}
+$('bkb').onclick=e=>{e.stopPropagation();$('bkm').classList.contains('open')?$('bkm').classList.remove('open'):bkMenu()};
+$('bkm').onclick=async e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(a==='exp'){$('bkm').classList.remove('open');bkExport()}
+ else if(a==='file')$('bkf').click()
+ else if(a==='imp'){$('bkm').classList.remove('open');try{applyBackup(await (await fetch('/logs/'+b.dataset.n)).json())}catch(x){st('Could not read that backup')}}};
+document.addEventListener('click',()=>$('bkm').classList.remove('open'));
 $('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
 // ---------- pick a candle to backtest from ----------
 let picking=false,pd=null,hov=null;
