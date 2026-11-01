@@ -10,10 +10,12 @@ button.on{outline:2px solid #64ba68}.sp{width:10px}
 #wrap>*{position:absolute;left:0;top:0;width:100%;height:100%}
 #bgc{z-index:0}#chart{z-index:1}#fg{z-index:2;pointer-events:none}
 #st{padding:2px 8px;font-size:12px;height:18px;opacity:.85}
-#ind,#help{width:auto;height:auto;background:var(--bg);border:1px solid var(--bd);border-radius:5px;font-size:12px}
-#ind{top:44px;right:76px;left:auto;z-index:3;padding:3px 7px;opacity:.93}
-#ind div{cursor:pointer;padding:1px 0;user-select:none}#ind .off{opacity:.35;text-decoration:line-through}
-#help{display:none;top:44px;left:8px;z-index:4;padding:8px 12px;line-height:1.7}
+#ind,#help{width:auto;height:auto;font-size:12px}
+#help{display:none;top:40px;left:240px;z-index:4;padding:8px 12px;line-height:1.7;background:var(--bg);border:1px solid var(--bd);border-radius:5px}
+#ind{top:34px;left:8px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:200px}
+#ind .row{display:flex;gap:6px;align-items:center;cursor:pointer;padding:1px 5px;border-radius:4px;user-select:none}
+#ind .row:hover{background:var(--bt)}#ind .ic{opacity:.5}#ind .row:hover .ic{opacity:1}#ind .off span{opacity:.4;text-decoration:line-through}
+#ind .chev{padding:0 7px;line-height:16px;margin-top:2px;background:var(--bg);opacity:.85}
 input[type=color]{padding:0;width:30px;height:24px}
 </style></head><body>
 <div id="bar">
@@ -22,12 +24,12 @@ input[type=color]{padding:0;width:30px;height:24px}
  <button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
  <select id="sp"><option value="1">1m/s</option><option value="5" selected>5m/s</option><option value="15">15m/s</option><option value="60">1h/s</option><option value="240">4h/s</option></select>
  <span class="sp"></span>
- <button data-t="segment">Trendline</button><button data-t="rect">Rectangle</button><button data-t="plainText">Text</button>
- <button data-t="verticalStraightLine">Time</button><button data-t="horizontalStraightLine">Price</button><input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="clr">Clear</button><button id="hp" title="Shortcuts">?</button>
+ <button data-t="segment">Trendline</button><button data-t="litRect">Rectangle</button><button data-t="litCircle">Circle</button><button data-t="litPoly" title="Click points, double-click to finish">Polyline</button><button data-t="plainText">Text</button>
+ <button data-t="verticalStraightLine">Time</button><button data-t="horizontalStraightLine">Price</button><button data-t="litRR">R:R</button><button data-t="litUp">▲</button><button data-t="litDown">▼</button><button data-t="litUsd">$</button><input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="clr">Clear</button><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
  <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>1-7 timeframes (1M 5M 15M 1H 4H D W)<br>T trendline &middot; R rectangle &middot; X text &middot; V time marker &middot; H price line<br>Delete removes the selected drawing<br>Ctrl+drag or Ctrl+click on a drawing copies it<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>1-7 timeframes (1M 5M 15M 1H 4H D W)<br>T trendline &middot; R rectangle &middot; C circle &middot; P polyline &middot; X text<br>V time marker &middot; H price line &middot; Y risk/reward &middot; U arrow up &middot; D arrow down &middot; S dollar<br>Delete removes the selected drawing<br>Hold Ctrl while drawing: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing copies it<br>Double-click the chart: hide/show Entry Helper<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -41,6 +43,10 @@ function nyOff(t){const y=new Date(t*1000).getUTCFullYear();let b=dstC[y];
  if(!b){const w=new Date(Date.UTC(y,2,1)).getUTCDay(),d=1+(7-w)%7+7,w2=new Date(Date.UTC(y,10,1)).getUTCDay(),d2=1+(7-w2)%7;
   b=dstC[y]=[Date.UTC(y,2,d,7)/1000,Date.UTC(y,10,d2,6)/1000];}
  return(t>=b[0]&&t<b[1])?-14400:-18000}
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],p2=n=>String(n).padStart(2,'0');
+function fmtD(ms,time){const t=ms/1000,d=new Date((t+berOff(t))*1000);return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2)+(time?' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes()):'')}
+function fmtAx(ms,f){const t=ms/1000,d=new Date((t+berOff(t))*1000);if(f==='HH:mm')return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes());
+ if(f==='YYYY-MM-DD')return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()];if(f==='YYYY-MM')return MN[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2);return String(d.getUTCFullYear())}
 const berC={},VIS={asia:1,err:1,lon:1,ny:1,tl:1,open:1,imb:1,eh:1};
 function berOff(t){const y=new Date(t*1000).getUTCFullYear();let b=berC[y];
  if(!b)b=berC[y]=[Date.UTC(y,2,31-new Date(Date.UTC(y,2,31)).getUTCDay(),1)/1000,Date.UTC(y,9,31-new Date(Date.UTC(y,9,31)).getUTCDay(),1)/1000];
@@ -48,7 +54,7 @@ function berOff(t){const y=new Date(t*1000).getUTCFullYear();let b=berC[y];
 // ---------- data ----------
 async function loadPair(p){st('Loading '+p+'...');pair=p;
  const r=await fetch('/data/'+p+'.bin');m1=new Int32Array(await r.arrayBuffer());N=m1.length/5;aggC={};
- scan();cur=Math.max(0,N-1-60*24*30);chart.removeOverlay();apply();
+ scan();cur=Math.max(0,N-1-60*24*30);chart.removeOverlay();apply();restoreDraw();
  st(p.toUpperCase()+': '+N.toLocaleString()+' 1-minute bars. Times are Berlin.')}
 const bar1=i=>({timestamp:m1[i*5]*1000,open:m1[i*5+1]/1e6,high:m1[i*5+2]/1e6,low:m1[i*5+3]/1e6,close:m1[i*5+4]/1e6,volume:1});
 function agg(m){if(aggC[m])return aggC[m];const T=[],O=[],H=[],L=[],C=[],F=[],E=[],sz=m*60,an=m===10080?320400:61200;let key=-1;
@@ -68,7 +74,7 @@ function advance(n){cur=Math.min(N-1,cur+n);const m=TFS[tf];let b;
  if(m===1)b=bar1(cur);else{const A=agg(m);b=mk(A,lastIdx(A,cur),cur)}
  if(list.length&&list[list.length-1].timestamp===b.timestamp)list[list.length-1]=b;else list.push(b);
  chart.updateData(b);dirty=1;updInfo();if(cur>=N-1)stop()}
-function updInfo(){const t=m1[cur*5];st(pair.toUpperCase()+'  '+new Date((t+berOff(t))*1000).toISOString().replace('T',' ').slice(0,16)+' Berlin   |   '+tf)}
+function updInfo(){const t=m1[cur*5];st(pair.toUpperCase()+'  '+fmtD(t*1000,true)+' Berlin   |   '+tf)}
 function nextBar(){const m=TFS[tf];if(m===1)return advance(1);const A=agg(m),j=lastIdx(A,cur);const e=A.E[j]>cur?A.E[j]:(j+1<A.F.length?A.E[j+1]:cur);advance(Math.max(1,e-cur))}
 // ---------- sessions (scan all 1M data once) ----------
 const DEF=[['asia',1020,60],['err',1020,1080],['lon',180,245],['ny',540,605]],MK=[120,270,390,660];
@@ -103,6 +109,7 @@ klinecharts.registerIndicator({name:'EH',shortName:'EH',calcParams:[50,50],preci
    res.push(o)}return res}});
 const chart=klinecharts.init('chart');
 try{chart.setTimezone('Europe/Berlin')}catch(e){}
+try{chart.setCustomApi({formatDate:(f,ts,fmt,type)=>type===2?fmtAx(ts,fmt):fmtD(ts,TFS[tf]<1440)})}catch(e){}
 try{chart.setPriceVolumePrecision(5,0)}catch(e){}
 chart.createIndicator('EH',false,{id:'eh_pane',height:130});
 // ---------- drawing on canvases ----------
@@ -153,33 +160,61 @@ $('pair').onchange=e=>{stop();loadPair(e.target.value)};
 $('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and time first (New York time).');stop();
  const [d,t]=v.split('T'),[y,mo,da]=d.split('-').map(Number),[hh,mm]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,hh,mm)/1000;u-=berOff(u-3600);
  let a=0,b=N-1;while(a<b){const m=(a+b)>>1;m1[m*5]<u?a=m+1:b=m}cur=a;apply()};
-klinecharts.registerOverlay({name:'plainText',totalStep:2,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
- createPointFigures:({coordinates,overlay})=>({type:'text',attrs:{x:coordinates[0].x,y:coordinates[0].y,text:String(overlay.extendData||''),baseline:'middle'},ignoreEvent:false})});
-let sel=null,ctrl=false,dcol='#2962ff';
-const OS=c=>({line:{color:c},polygon:{color:c+'26',borderColor:c},rect:{color:c+'26',borderColor:c},point:{color:c,borderColor:c,activeColor:c,activeBorderColor:c},text:{color:c,backgroundColor:'transparent',borderColor:'transparent',borderSize:0,size:14}});
-function ovl(o){o.styles=o.styles||OS(dcol);o.onRightClick=()=>true;
- o.onSelected=e=>{sel=e.overlay.id;return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;return true};
- o.onClick=e=>{if(ctrl)dup(e.overlay);return true};o.onPressedMoveStart=e=>{if(ctrl)dup(e.overlay);return true};
- return chart.createOverlay(o)}
-function dup(v){ovl({name:v.name,points:v.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:JSON.parse(JSON.stringify(v.styles||OS(dcol))),extendData:v.extendData,lock:false})}
+const reg=(name,steps,fn,x)=>klinecharts.registerOverlay(Object.assign({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:fn},x||{}));
+reg('plainText',2,({coordinates:c,overlay})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:String(overlay.extendData||''),baseline:'middle'}}));
+reg('litRect',3,({coordinates:c})=>c.length<2?[]:{type:'polygon',attrs:{coordinates:[{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y},{x:c[1].x,y:c[1].y},{x:c[0].x,y:c[1].y}]}});
+reg('litCircle',3,({coordinates:c})=>c.length<2?[]:{type:'circle',attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)}});
+reg('litPoly',1000,({coordinates:c})=>c.length<2?[]:{type:'line',attrs:{coordinates:c}});
+reg('litUp',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y+4,text:'\u25B2',align:'center',baseline:'top'}}));
+reg('litDown',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y-4,text:'\u25BC',align:'center',baseline:'bottom'}}));
+reg('litUsd',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:'$',align:'center',baseline:'middle'}}));
+const al=({points:p})=>{if(p[1]&&p[2]&&p[1].timestamp!==undefined){p[2].timestamp=p[1].timestamp;if(p[1].dataIndex!==undefined)p[2].dataIndex=p[1].dataIndex}};
+reg('litRR',4,({coordinates:c,overlay})=>{if(c.length<2)return[];const P=overlay.points,x0=c[0].x,x1=c[1].x,yE=c[0].y,yS=c[1].y,hasT=c.length>2&&P[2]&&P[2].value!==undefined,
+ yT=hasT?c[2].y:yE-(yS-yE)*2,E=P[0].value,S=P[1].value,T=hasT?P[2].value:E-(S-E)*2,pip=v=>(Math.abs(v)*1e4).toFixed(1),rr=(Math.abs(T-E)/(Math.abs(S-E)||1)).toFixed(2),
+ tx=(t,y,col)=>({type:'text',attrs:{x:(x0+x1)/2,y,text:t,align:'center',baseline:'middle'},styles:{color:col,backgroundColor:'transparent',borderSize:0,size:12},ignoreEvent:true}),
+ zone=(y,col)=>({type:'polygon',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE},{x:x1,y},{x:x0,y}]},styles:{style:'fill',color:col}});
+ return[zone(yT,'rgba(8,153,129,0.28)'),zone(yS,'rgba(242,54,69,0.28)'),{type:'line',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE}]},styles:{color:'#888',size:1}},
+  tx('Target '+pip(T-E)+' pips   R:R '+rr,(yE+yT)/2,'#089981'),tx('Stop '+pip(S-E)+' pips',(yE+yS)/2,'#f23645')]},{performEventMoveForDrawing:al,performEventPressedMove:al});
+let sel=null,selN='',ctrl=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0;
+const OS=c=>({line:{color:c,size:1},polygon:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},circle:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},
+ point:{color:c,borderColor:c,borderSize:0,radius:3,activeColor:c,activeBorderColor:c,activeBorderSize:0,activeRadius:3.5},
+ text:{color:c,backgroundColor:'transparent',borderColor:'transparent',borderSize:0,size:14}});
+const G=c=>{const o=OS(c);o.text.size=22;return o},GD={litUp:'#089981',litDown:'#f23645',litUsd:'#e0a800'},SF=(n,c)=>GD[n]?G(c):OS(c);
+const saveSoon=()=>{clearTimeout(svT);svT=setTimeout(saveDraw,300)};
+function saveDraw(){if(!pair)return;try{localStorage.setItem('lit_draw_'+pair,JSON.stringify(chart.getOverlays().filter(o=>!o.isDrawing()).map(o=>({name:o.name,points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:o.styles,extendData:o.extendData}))))}catch(e){}}
+function restoreDraw(){try{for(const d of JSON.parse(localStorage.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}}
+function ovl(o){const fresh=!o.points;o.styles=o.styles||SF(o.name,dcol);if(fresh)o.mode=ctrl?'strong_magnet':'normal';
+ o.onRightClick=()=>true;
+ o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;return true};
+ o.onClick=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
+ o.onPressedMoveStart=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
+ o.onDrawEnd=()=>{drawing=null;lastDraw=Date.now();saveSoon();return true};o.onPressedMoveEnd=()=>{saveSoon();return true};o.onRemoved=()=>{saveSoon();return true};
+ const id=chart.createOverlay(o);
+ // a fast second click is read by the library as a double-click, which cancels the line: treat it as a normal click instead
+ if(id&&fresh){drawing=id;try{const ins=chart.getOverlays({id})[0];if(ins&&o.name!=='litPoly')ins.forceComplete=function(){this.nextStep()}}catch(e){}}
+ if(id&&!fresh)saveSoon();return id}
+function dup(v){ovl({name:v.name,points:v.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:v.extendData,lock:false})}
+function magnet(){if(!drawing)return;try{const ins=chart.getOverlays({id:drawing})[0];if(ins)ins.mode=ctrl?'strong_magnet':'normal'}catch(e){}}
 function tool(n){const o={name:n};if(n==='plainText'){const t=prompt('Text:');if(!t)return;o.extendData=t}
- if(!ovl(o))st('Tool "'+n+'" is not available in this chart library version.')}
+ if(GD[n])o.styles=G(GD[n]);if(!ovl(o))st('Tool "'+n+'" is not available.')}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
-$('col').oninput=e=>{dcol=e.target.value;if(sel)chart.overrideOverlay({id:sel,styles:OS(dcol)})};
+$('col').oninput=e=>{dcol=e.target.value;if(sel&&selN!=='litRR'){chart.overrideOverlay({id:sel,styles:SF(selN,dcol)});saveSoon()}};
+$('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
 // ---------- indicator list ----------
 const IND=[['asia','Asia range'],['err','Asia error range'],['lon','London open'],['ny','NY trap'],['tl','Time lines'],['open','Day open'],['imb','Imbalance'],['eh','Entry Helper']];
-function drawInd(){$('ind').innerHTML=IND.map(([k,n])=>'<div data-k="'+k+'" class="'+(VIS[k]?'':'off')+'">'+(VIS[k]?'\u{1F441}':'\u2298')+' '+n+'</div>').join('')}
+let coll=false;
+function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(VIS[k]?'':' off')+'" data-k="'+k+'"><span class="ic">'+(VIS[k]?'\u{1F441}':'\u2298')+'</span><span>'+n+'</span></div>').join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
 function toggleVis(k){VIS[k]=VIS[k]?0:1;if(k==='eh'){if(VIS.eh){chart.createIndicator('EH',false,{id:'eh_pane',height:130});setEH()}else chart.removeIndicator('eh_pane','EH')}drawInd();dirty=1}
-$('ind').onclick=e=>{const k=e.target.closest('[data-k]');if(k)toggleVis(k.dataset.k)};drawInd();
+$('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}const k=e.target.closest('[data-k]');if(k)toggleVis(k.dataset.k)};drawInd();
 // ---------- keyboard ----------
-const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'rect',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine'};
+const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',d:'litDown',s:'litUsd'};
 const hp=()=>$('help').style.display=$('help').style.display==='block'?'none':'block';$('hp').onclick=hp;
-addEventListener('keydown',e=>{if(e.key==='Control')ctrl=true;const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
+addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}
  else if(TK[k]){tf=TK[k];mark();apply()}else if(TL[kl])tool(TL[kl]);
- else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null}}
+ else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;saveSoon()}}
  else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
-addEventListener('keyup',e=>{if(e.key==='Control')ctrl=false});addEventListener('blur',()=>{ctrl=false});
+addEventListener('keyup',e=>{if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});
 (async()=>{mark();setTheme('light');
  const ps=await (await fetch('/api/pairs')).json();if(!ps.length)return st('No data found. Run: node build-data.js');
