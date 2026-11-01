@@ -15,7 +15,7 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 #help{display:none;top:40px;left:240px;z-index:4;padding:8px 12px;line-height:1.7;background:var(--bg);border:1px solid var(--bd);border-radius:5px}
 #ind{top:34px;left:8px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:200px}
 #ind .row{display:flex;gap:6px;align-items:center;cursor:pointer;padding:1px 5px;border-radius:4px;user-select:none}
-#ind .row:hover{background:var(--bt)}#ind .ic{opacity:.5}#ind .row:hover .ic{opacity:1}#ind .off span{opacity:.4;text-decoration:line-through}
+#ind .row:hover{background:var(--bt)}#ind .ic{opacity:.6;display:inline-flex}.off .ic{opacity:.45}#ind .row:hover .ic{opacity:1}#ind .off span{opacity:.4;text-decoration:line-through}
 #ind .chev{padding:0 7px;line-height:16px;margin-top:2px;background:var(--bg);opacity:.85}
 #dd{position:relative}#ddm{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:210px}
 #ddm.open{display:block}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
@@ -157,7 +157,12 @@ function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHei
   const xx=X(m.timestamp/1000);if(xx<-bw)break;if(xx>z.width+bw)continue;
   const y1=px(T,m.open).y,y2=px(T,m.close).y;f.fillStyle=bull?P.ib:P.ie;f.strokeStyle=P.ix;f.lineWidth=1;
   const top=Math.min(y1,y2),hh=Math.max(1,Math.abs(y1-y2));f.fillRect(xx-bw/2,top,bw,hh);f.strokeRect(xx-bw/2,top,bw,hh)}
- f.restore()}
+ f.restore()
+ if(picking&&hov!==null){const xx=X(hov/1000);if(xx>=z.left&&xx<=z.left+z.width){f.save();f.beginPath();f.rect(z.left,z.top,z.width,z.height);f.clip();
+  f.fillStyle='rgba(128,128,128,0.16)';f.fillRect(xx,z.top,z.width-xx+z.left,z.height);
+  f.strokeStyle='#2962ff';f.lineWidth=1.5;f.setLineDash([5,4]);f.beginPath();f.moveTo(xx,z.top);f.lineTo(xx,z.top+z.height);f.stroke();f.setLineDash([]);
+  const lb='Backtest from here  '+fmtD(hov,TFS[tf]<1440);f.font='12px system-ui,sans-serif';const tw=f.measureText(lb).width+12,lx=Math.min(Math.max(z.left+2,xx-tw/2),z.left+z.width-tw-2);
+  f.fillStyle='#2962ff';f.fillRect(lx,z.top+4,tw,20);f.fillStyle='#fff';f.textBaseline='middle';f.fillText(lb,lx+6,z.top+14);f.restore()}}}
 // ---------- controls ----------
 function stop(){if(timer){clearInterval(timer);timer=null}$('pl').textContent='Play'}
 function play(){if(timer)return stop();$('pl').textContent='Pause';timer=setInterval(()=>advance(Math.max(1,Math.round(+$('sp').value/5))),200)}
@@ -223,23 +228,29 @@ $('ddb').onclick=e=>{e.stopPropagation();$('ddm').classList.toggle('open')};addE
 $('col').oninput=e=>{dcol=e.target.value;if(sel&&selN!=='litRR'){chart.overrideOverlay({id:sel,styles:SF(selN,dcol)});saveSoon()}};
 $('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
 // ---------- pick a candle to backtest from ----------
-let picking=false,pd=null;
-function setPick(on){if(on&&drawing)return;picking=on;$('pk').classList.toggle('on',on);$('chart').style.cursor=on?'crosshair':'';if(on){stop();st('Pick mode: click a candle to start from it (Esc cancels).')}else updInfo()}
-function pickAt(cx,cy){const r=$('chart').getBoundingClientRect();let p=null;try{p=chart.convertFromPixel({x:cx-r.left,y:cy-r.top},{paneId:'candle_pane'})}catch(e){}
- const k=p&&p.dataIndex!==undefined?list[p.dataIndex]:null;if(!k)return st('No candle there - click on a candle.');
+let picking=false,pd=null,hov=null;
+function setPick(on){if(on&&drawing)return;picking=on;if(!on){hov=null;dirty=1}$('pk').classList.toggle('on',on);$('chart').style.cursor=on?'crosshair':'';if(on){stop();st('Pick mode: click a candle to start from it (Esc cancels).')}else updInfo()}
+function candleAt(cx,cy){const r=$('chart').getBoundingClientRect();let p=null;try{p=chart.convertFromPixel({x:cx-r.left,y:cy-r.top},{paneId:'candle_pane'})}catch(e){}
+ return p&&p.dataIndex!==undefined?list[p.dataIndex]||null:null}
+function pickAt(cx,cy){const k=candleAt(cx,cy);if(!k)return st('No candle there - click on a candle.');
  const ts=k.timestamp/1000,m=TFS[tf];let idx;
  if(m===1){let a=0,b=N-1;while(a<b){const q=(a+b)>>1;m1[q*5]<ts?a=q+1:b=q}idx=a}
  else{const A=agg(m);let a=0,b=A.T.length-1;while(a<b){const q=(a+b)>>1;A.T[q]<ts?a=q+1:b=q}idx=A.E[a]}
  setPick(false);cur=Math.min(N-1,idx);apply()}
 $('pk').onclick=()=>setPick(!picking);
+$('chart').addEventListener('mousemove',e=>{if(!picking)return;const k=candleAt(e.clientX,e.clientY),t=k?k.timestamp:null;if(t!==hov){hov=t;dirty=1}});
+$('chart').addEventListener('mouseleave',()=>{if(hov!==null){hov=null;dirty=1}});
 $('chart').addEventListener('mousedown',e=>{pd=[e.clientX,e.clientY]},true);
 $('chart').addEventListener('click',e=>{if(!picking)return;e.stopPropagation();e.preventDefault();
  if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>4)return;pickAt(e.clientX,e.clientY)},true);
 // ---------- indicator list ----------
-const IND=[['asia','Asia range'],['err','Asia error range'],['lon','London open'],['ny','NY trap'],['tl','Time lines'],['open','Day open'],['imb','Imbalance'],['eh','Entry Helper']];
+const IND=[['tim','LIT - Timings'],['imb','Imbalance'],['eh','Entry Helper']],GROUP={tim:['asia','err','lon','ny','tl','open']};
+const EYE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+EYE_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+isOn=k=>GROUP[k]?GROUP[k].some(g=>VIS[g]):VIS[k];
 let coll=false;
-function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(VIS[k]?'':' off')+'" data-k="'+k+'"><span class="ic">'+(VIS[k]?'\u{1F441}':'\u2298')+'</span><span>'+n+'</span></div>').join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
-function toggleVis(k){VIS[k]=VIS[k]?0:1;if(k==='eh'){if(VIS.eh){chart.createIndicator('EH',false,{id:'eh_pane',height:130});setEH()}else chart.removeIndicator('eh_pane','EH')}drawInd();dirty=1}
+function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(isOn(k)?'':' off')+'" data-k="'+k+'"><span class="ic">'+(isOn(k)?EYE:EYE_OFF)+'</span><span>'+n+'</span></div>').join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
+function toggleVis(k){if(GROUP[k]){const v=isOn(k)?0:1;for(const g of GROUP[k])VIS[g]=v;drawInd();dirty=1;return}VIS[k]=VIS[k]?0:1;if(k==='eh'){if(VIS.eh){chart.createIndicator('EH',false,{id:'eh_pane',height:130});setEH()}else chart.removeIndicator('eh_pane','EH')}drawInd();dirty=1}
 $('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}const k=e.target.closest('[data-k]');if(k)toggleVis(k.dataset.k)};drawInd();
 // ---------- keyboard ----------
 const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',w:'litUp',d:'litDown',s:'litDown',q:'litUsd','$':'litUsd'},DT={'1':'segment','2':'litRect','3':'litRR','4':'plainText','5':'litPoly','6':'litCircle'};
