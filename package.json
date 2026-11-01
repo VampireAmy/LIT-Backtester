@@ -1,0 +1,16 @@
+{
+  "name": "lit-backtester",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline forex replay/backtest app (data downloader included)",
+  "scripts": {
+    "download": "node download.js",
+    "install-browser": "dukascopy-node --install-browser",
+    "start": "node server.js",
+    "build": "node build-data.js"
+  },
+  "dependencies": {
+    "dukascopy-node": "^1.46.0",
+    "fflate": "^0.8.3"
+  }
+}

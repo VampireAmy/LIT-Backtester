@@ -1,0 +1,155 @@
+<!doctype html><html><head><meta charset="utf-8"><title>LIT Backtester</title>
+<style>
+:root{--bg:#fff;--fg:#111;--bd:#ddd;--bt:#f3f3f3}
+body.dark{--bg:#000;--fg:#ddd;--bd:#333;--bt:#161616}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif}
+#bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px;border-bottom:1px solid var(--bd)}
+button,select,input,a.b{background:var(--bt);color:var(--fg);border:1px solid var(--bd);border-radius:4px;padding:3px 8px;font:inherit;text-decoration:none;cursor:pointer}
+button.on{outline:2px solid #64ba68}.sp{width:10px}
+#wrap{position:relative;height:calc(100% - 60px)}
+#wrap>*{position:absolute;left:0;top:0;width:100%;height:100%}
+#bgc{z-index:0}#chart{z-index:1}#fg{z-index:2;pointer-events:none}
+#st{padding:2px 8px;font-size:12px;height:18px;opacity:.85}
+</style></head><body>
+<div id="bar">
+ <select id="pair"></select><span class="sp"></span><span id="tfs"></span><span class="sp"></span>
+ <button id="jmp">Go to</button><input id="dt" type="datetime-local">
+ <button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
+ <select id="sp"><option value="1">1m/s</option><option value="5" selected>5m/s</option><option value="15">15m/s</option><option value="60">1h/s</option><option value="240">4h/s</option></select>
+ <span class="sp"></span>
+ <button data-t="segment">Trendline</button><button data-t="rect">Rectangle</button><button data-t="simpleAnnotation">Text</button>
+ <button data-t="verticalStraightLine">Time</button><button data-t="priceLine">Price</button><button id="clr">Clear</button>
+ <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
+ <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
+</div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas></div>
+<div id="st">Loading...</div>
+<script src="/lib/klinecharts.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), st=m=>$('st').textContent=m;
+window.onerror=(m,s,l)=>st('Error: '+m+' (line '+l+')');
+const TFS={'1M':1,'5M':5,'15M':15,'1H':60,'4H':240,'D':1440,'W':10080}, WIN=12000;
+let m1,N,cur,tf='15M',theme='light',pair,timer=null,list=[],aggC={},S={},dirty=1,sig='';
+// ---------- New York time (US DST rules) ----------
+const dstC={};
+function nyOff(t){const y=new Date(t*1000).getUTCFullYear();let b=dstC[y];
+ if(!b){const w=new Date(Date.UTC(y,2,1)).getUTCDay(),d=1+(7-w)%7+7,w2=new Date(Date.UTC(y,10,1)).getUTCDay(),d2=1+(7-w2)%7;
+  b=dstC[y]=[Date.UTC(y,2,d,7)/1000,Date.UTC(y,10,d2,6)/1000];}
+ return(t>=b[0]&&t<b[1])?-14400:-18000}
+// ---------- data ----------
+async function loadPair(p){st('Loading '+p+'...');pair=p;
+ const r=await fetch('/data/'+p+'.bin');m1=new Int32Array(await r.arrayBuffer());N=m1.length/5;aggC={};
+ scan();cur=Math.max(0,N-1-60*24*30);chart.removeOverlay();apply();
+ st(p.toUpperCase()+': '+N.toLocaleString()+' 1-minute bars. Times are New York.')}
+const bar1=i=>({timestamp:m1[i*5]*1000,open:m1[i*5+1]/1e6,high:m1[i*5+2]/1e6,low:m1[i*5+3]/1e6,close:m1[i*5+4]/1e6,volume:1});
+function agg(m){if(aggC[m])return aggC[m];const T=[],O=[],H=[],L=[],C=[],F=[],E=[],sz=m*60,an=m===10080?320400:61200;let key=-1;
+ for(let i=0;i<N;i++){const t=m1[i*5],o=nyOff(t),k=m<=60?Math.floor(t/sz):Math.floor((t+o-an)/sz);
+  if(k!==key){key=k;T.push(m<=60?k*sz:k*sz+an-o);O.push(m1[i*5+1]);H.push(m1[i*5+2]);L.push(m1[i*5+3]);C.push(m1[i*5+4]);F.push(i);E.push(i)}
+  else{const j=T.length-1;if(m1[i*5+2]>H[j])H[j]=m1[i*5+2];if(m1[i*5+3]<L[j])L[j]=m1[i*5+3];C[j]=m1[i*5+4];E[j]=i}}
+ return aggC[m]={T,O,H,L,C,F,E}}
+function mk(A,j,end){let h=A.H[j],l=A.L[j],c=A.C[j];
+ if(A.E[j]>end){h=0;l=1e12;for(let i=A.F[j];i<=end;i++){if(m1[i*5+2]>h)h=m1[i*5+2];if(m1[i*5+3]<l)l=m1[i*5+3]}c=m1[end*5+4]}
+ return{timestamp:A.T[j]*1000,open:A.O[j]/1e6,high:h/1e6,low:l/1e6,close:c/1e6,volume:1}}
+function lastIdx(A,x){let a=0,b=A.F.length-1;while(a<b){const m=(a+b+1)>>1;if(A.F[m]<=x)a=m;else b=m-1}return a}
+function build(){const m=TFS[tf],out=[];
+ if(m===1){for(let i=Math.max(0,cur-WIN+1);i<=cur;i++)out.push(bar1(i));return out}
+ const A=agg(m),hi=lastIdx(A,cur);for(let j=Math.max(0,hi-WIN+1);j<=hi;j++)out.push(mk(A,j,cur));return out}
+function apply(){list=build();chart.applyNewData(list);dirty=1;updInfo()}
+function advance(n){cur=Math.min(N-1,cur+n);const m=TFS[tf];let b;
+ if(m===1)b=bar1(cur);else{const A=agg(m);b=mk(A,lastIdx(A,cur),cur)}
+ if(list.length&&list[list.length-1].timestamp===b.timestamp)list[list.length-1]=b;else list.push(b);
+ chart.updateData(b);dirty=1;updInfo();if(cur>=N-1)stop()}
+function updInfo(){const t=m1[cur*5];st(pair.toUpperCase()+'  '+new Date((t+nyOff(t))*1000).toISOString().replace('T',' ').slice(0,16)+' New York   |   '+tf)}
+function nextBar(){const m=TFS[tf];if(m===1)return advance(1);const A=agg(m),j=lastIdx(A,cur);const e=A.E[j]>cur?A.E[j]:(j+1<A.F.length?A.E[j+1]:cur);advance(Math.max(1,e-cur))}
+// ---------- sessions (scan all 1M data once) ----------
+const DEF=[['asia',1020,60],['err',1020,1080],['lon',180,245],['ny',540,605]],MK=[120,270,390,660];
+function inR(w,a,b){return a<b?(w>=a&&w<b):(w>=a||w<b)}
+function scan(){S={asia:[],err:[],lon:[],ny:[],mk:[[],[],[],[]],open:[]};const rec={},was={};let dk=-1e9;
+ for(let i=0;i<N;i++){const t=m1[i*5],w=t+nyOff(t),wm=Math.floor(w/60)%1440,k=Math.floor((w-61200)/86400),h=m1[i*5+2],l=m1[i*5+3];
+  if(k!==dk){dk=k;S.open.push({t,p:m1[i*5+1],i})}
+  for(const[n,a,b]of DEF){const x=inR(wm,a,b);
+   if(x){if(!was[n]){rec[n]={a:t,b:t,hi:h,lo:l,i0:i,i1:i};S[n].push(rec[n])}else{const r=rec[n];r.b=t;r.i1=i;if(h>r.hi)r.hi=h;if(l<r.lo)r.lo=l}}
+   was[n]=x}
+  const q=MK.indexOf(wm);if(q>=0)S.mk[q].push({t,p:m1[i*5+4]})}}
+// ---------- theme ----------
+const PAL={light:{bg:'#fff',grid:'#fafafb',af:'#ecf6ed',al:'#64ba68',er:'#a5e4e4',gb:'#e1e1e1',mid:'#5b655c',dot:'#232323',up:'#d8d8d8',upb:'#5d5d5d',dn:'#000',dnb:'#000',ib:'#b4ebf1',ie:'#f7bbd0',ix:'#5d5d5d',tx:'#555',mono:'#000',c1:'#2962ff',c2:'#ff6d00'},
+ dark:{bg:'#000',grid:'#111',af:'#071108',al:'#419745',er:'#054445',gb:'#4c4c4c',mid:'#357b38',dot:'#888',up:'#fff',upb:'#fff',dn:'#eb729f',dnb:'#dd2067',ib:'#b4ebf1',ie:'#f7bbd0',ix:'#b4ebf1',tx:'#999',mono:'#fff',c1:'#5c9dff',c2:'#ffa040'}};
+function setTheme(t){theme=t;const P=PAL[t];document.body.className=t==='dark'?'dark':'';$('th').textContent=t==='dark'?'Light':'Dark';
+ const ax={axisLine:{color:P.grid},tickLine:{color:P.grid},tickText:{color:P.tx}};
+ chart.setStyles({grid:{horizontal:{color:P.grid},vertical:{color:P.grid}},separator:{color:P.grid},xAxis:ax,yAxis:ax,
+  candle:{bar:{upColor:P.up,downColor:P.dn,noChangeColor:P.up,upBorderColor:P.upb,downBorderColor:P.dnb,noChangeBorderColor:P.upb,upWickColor:P.upb,downWickColor:P.dnb,noChangeWickColor:P.upb},
+   tooltip:{text:{color:P.tx}}},indicator:{tooltip:{text:{color:P.tx}}},crosshair:{horizontal:{text:{backgroundColor:P.tx}},vertical:{text:{backgroundColor:P.tx}}}});
+ setEH();dirty=1}
+function setEH(){const P=PAL[theme],c=$('eh').value==='col';
+ try{chart.overrideIndicator({name:'EH',styles:{lines:[{color:c?P.c1:P.mono,size:1},{color:c?P.c2:P.mono,size:2},{color:P.tx,style:'dashed',dashedValue:[3,3],size:1}]}},'eh_pane')}catch(e){}}
+// ---------- chart ----------
+klinecharts.registerIndicator({name:'EH',shortName:'EH',calcParams:[50,50],precision:2,
+ figures:[{key:'rsi',title:'RSI: ',type:'line'},{key:'ma',title:'AVG: ',type:'line'},{key:'mid',title:'',type:'line'}],
+ calc:(dl,{calcParams:[len,ml]})=>{const res=[],rs=[];let up=0,dn=0,su=0,sd=0,sum=0,cnt=0;
+  for(let i=0;i<dl.length;i++){const o={mid:50};
+   if(i>0){const d=dl[i].close-dl[i-1].close,g=Math.max(d,0),l=Math.max(-d,0);
+    if(i<=len){su+=g;sd+=l;if(i===len){up=su/len;dn=sd/len}}else{up=(up*(len-1)+g)/len;dn=(dn*(len-1)+l)/len}
+    if(i>=len){o.rsi=dn===0?100:up===0?0:100-100/(1+up/dn);rs.push(o.rsi);sum+=o.rsi;if(rs.length>ml)sum-=rs[rs.length-1-ml];if(rs.length>=ml)o.ma=sum/ml}}
+   res.push(o)}return res}});
+const chart=klinecharts.init('chart');
+try{chart.setTimezone('America/New_York')}catch(e){}
+try{chart.setPriceVolumePrecision(5,0)}catch(e){}
+chart.createIndicator('EH',false,{id:'eh_pane',height:130});
+// ---------- drawing on canvases ----------
+const bgc=$('bgc'),fg=$('fg');
+function px(t,v){const r=chart.convertToPixel({timestamp:t*1000,value:v},{paneId:'candle_pane'});return r||{x:NaN,y:NaN}}
+function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;
+ const n=list.length,a=list[n-1],b=list[Math.max(0,n-30)],p0=a.close,pa=px(a.timestamp/1000,p0),pb=px(b.timestamp/1000,p0*1.01);
+ const s=[pa.x,pa.y,pb.x,pb.y,n,$('wrap').clientWidth,$('wrap').clientHeight].join();if(s===sig&&!dirty)return;sig=s;dirty=0;draw()}
+function size(c,w,h){const d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return x}
+function recHL(r,ct){if(r.b<=ct)return r;let hi=0,lo=1e12;for(let i=r.i0;i<=cur;i++){if(m1[i*5+2]>hi)hi=m1[i*5+2];if(m1[i*5+3]<lo)lo=m1[i*5+3]}return{a:r.a,b:ct,hi,lo}}
+function vis(arr,t0,t1){let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;(arr[m].b!==undefined?arr[m].b:arr[m].t)<t0?lo=m+1:hi=m}const o=[];for(let i=Math.max(0,lo-1);i<arr.length;i++){const r=arr[i],a=r.a!==undefined?r.a:r.t;if(a>t1)break;o.push(r)}return o}
+function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHeight,x=size(bgc,w,h),f=size(fg,w,h);
+ x.fillStyle=P.bg;x.fillRect(0,0,w,h);
+ let z={left:0,top:0,width:w-70,height:h*.7};try{const q=chart.getSize('candle_pane','main');if(q&&q.width)z=q}catch(e){}
+ const n=list.length,t0=list[0].timestamp/1000,ct=m1[cur*5],t1=Math.min(list[n-1].timestamp/1000+TFS[tf]*60,ct),T=list[n-1].timestamp/1000;
+ const X=t=>px(t,1).x,Y=v=>px(T,v/1e6).y;
+ x.save();x.beginPath();x.rect(z.left,z.top,z.width,z.height);x.clip();
+ const box=(r0,fill,line,ext,mid)=>{for(const r0r of vis(r0,t0,t1)){if(r0r.a>ct)continue;const r=recHL(r0r,ct),xa=X(r.a),xb=X(r.b),yh=Y(r.hi),yl=Y(r.lo);
+   x.fillStyle=fill;x.fillRect(xa,yh,Math.max(1,xb-xa),yl-yh);
+   if(line){x.strokeStyle=line;x.lineWidth=1;x.strokeRect(xa,yh,xb-xa,yl-yh);
+    const o=nyOff(r.a),e=Math.min(ct,(Math.floor((r.a+o-61200)/86400)+1)*86400+61200-o);
+    if(ext){const xe=X(e);x.beginPath();x.moveTo(xb,yh);x.lineTo(xe,yh);x.moveTo(xb,yl);x.lineTo(xe,yl);x.stroke();
+     x.strokeStyle=P.mid;const ym=(yh+yl)/2;x.beginPath();x.moveTo(xa,ym);x.lineTo(xe,ym);x.stroke()}}}};
+ box(S.err,P.er);box(S.asia,P.af,P.al,true);box(S.lon,P.gb);box(S.ny,P.gb);
+ // time lines (vertical dotted) and day open
+ let rg=0;for(const k of list.slice(-100))rg+=k.high-k.low;const band=rg/Math.min(100,n)*2.5;
+ x.strokeStyle=P.dot;x.lineWidth=1;x.setLineDash([2,3]);
+ for(const mkr of S.mk)for(const r of vis(mkr,t0,t1)){if(r.t>ct)continue;const xx=X(r.t),p=r.p/1e6,a=px(T,p+band).y,b=px(T,p-band).y;x.beginPath();x.moveTo(xx,a);x.lineTo(xx,b);x.stroke()}
+ for(const r of vis(S.open,t0,t1)){if(r.t>ct)continue;const nx=S.open.find(q=>q.t>r.t),e=nx&&nx.t<=ct?nx.t:ct,yy=Y(r.p);x.beginPath();x.moveTo(X(r.t),yy);x.lineTo(X(e),yy);x.stroke()}
+ x.setLineDash([]);x.restore();
+ // imbalance candles (3-candle gap): paint the middle candle body
+ f.save();f.beginPath();f.rect(z.left,z.top,z.width,z.height);f.clip();
+ let bw=(X(list[n-1].timestamp/1000)-X(list[Math.max(0,n-2)].timestamp/1000))*.7;if(!(bw>1))bw=5;
+ for(let i=n-1;i>=2;i--){const c=list[i],m=list[i-1],p=list[i-2],bull=p.high<c.low,bear=c.high<p.low;if(!bull&&!bear)continue;
+  const xx=X(m.timestamp/1000);if(xx<-bw)break;if(xx>z.width+bw)continue;
+  const y1=px(T,m.open).y,y2=px(T,m.close).y;f.fillStyle=bull?P.ib:P.ie;f.strokeStyle=P.ix;f.lineWidth=1;
+  const top=Math.min(y1,y2),hh=Math.max(1,Math.abs(y1-y2));f.fillRect(xx-bw/2,top,bw,hh);f.strokeRect(xx-bw/2,top,bw,hh)}
+ f.restore()}
+// ---------- controls ----------
+function stop(){if(timer){clearInterval(timer);timer=null}$('pl').textContent='Play'}
+function play(){if(timer)return stop();$('pl').textContent='Pause';timer=setInterval(()=>advance(Math.max(1,Math.round(+$('sp').value/5))),200)}
+for(const k in TFS){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>{tf=k;mark();apply()};$('tfs').appendChild(b)}
+function mark(){document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.k===tf))}
+$('pl').onclick=play;$('bm').onclick=()=>advance(1);$('b1').onclick=nextBar;
+$('th').onclick=()=>setTheme(theme==='dark'?'light':'dark');$('eh').onchange=()=>{setEH();dirty=1};
+$('clr').onclick=()=>chart.removeOverlay();
+$('pair').onchange=e=>{stop();loadPair(e.target.value)};
+$('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and time first (New York time).');stop();
+ const [d,t]=v.split('T'),[y,mo,da]=d.split('-').map(Number),[hh,mm]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,hh,mm)/1000;u-=nyOff(u-nyOff(u));
+ let a=0,b=N-1;while(a<b){const m=(a+b)>>1;m1[m*5]<u?a=m+1:b=m}cur=a;apply()};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=b.dataset.t;let o={name:n};
+ if(n==='simpleAnnotation'){const t=prompt('Text:');if(!t)return;o.extendData=t}
+ const id=chart.createOverlay(o);if(!id)st('Tool "'+n+'" is not available in this chart library version.')});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();play()}if(e.code==='ArrowRight')nextBar()});
+addEventListener('resize',()=>{chart.resize();dirty=1});
+(async()=>{mark();setTheme('light');
+ const ps=await (await fetch('/api/pairs')).json();if(!ps.length)return st('No data found. Run: node build-data.js');
+ $('pair').innerHTML=ps.map(p=>'<option value="'+p+'">'+p.toUpperCase()+'</option>').join('');
+ await loadPair(ps[0]);requestAnimationFrame(frame)})().catch(e=>st('Error: '+e.message));
+</script></body></html>
