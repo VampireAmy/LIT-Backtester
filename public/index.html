@@ -33,18 +33,19 @@ input[type=color]{padding:0;width:30px;height:24px}
 <button data-t="verticalStraightLine">Time marker<i>V</i></button><button data-t="horizontalStraightLine">Price line<i>H</i></button>
 <button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button>
 <button id="clr">Clear all drawings</button></div></span>
+ <button id="undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷</button>
  <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
  <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing<br>Hold Ctrl while drawing: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing copies it<br>Double-click the chart: hide/show Entry Helper<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), st=m=>$('st').textContent=m;
 window.onerror=(m,s,l)=>st('Error: '+m+' (line '+l+')');
 const TFS={'1M':1,'5M':5,'15M':15,'1H':60,'4H':240,'D':1440,'W':10080}, WIN=12000;
-let m1,N,cur,tf='15M',theme='light',pair,timer=null,list=[],aggC={},S={},dirty=1,sig='';
+let SC=1e6,PIP=1e4,META={},m1,N,cur,tf='15M',theme='light',pair,timer=null,list=[],aggC={},S={},dirty=1,sig='';
 // ---------- New York time (US DST rules) ----------
 const dstC={};
 function nyOff(t){const y=new Date(t*1000).getUTCFullYear();let b=dstC[y];
@@ -62,9 +63,10 @@ function berOff(t){const y=new Date(t*1000).getUTCFullYear();let b=berC[y];
 // ---------- data ----------
 async function loadPair(p){st('Loading '+p+'...');pair=p;
  const r=await fetch('/data/'+p+'.bin');m1=new Int32Array(await r.arrayBuffer());N=m1.length/5;aggC={};
+ SC=(META[p]&&META[p].scale)||1e6;const gold=/^xa[ug]/.test(p);PIP=gold?10:1e4;try{chart.setPriceVolumePrecision(gold?2:5,0)}catch(e){}
  scan();cur=Math.max(0,N-1-60*24*30);chart.removeOverlay();apply();restoreDraw();
  st(p.toUpperCase()+': '+N.toLocaleString()+' 1-minute bars. Times are Berlin.')}
-const bar1=i=>({timestamp:m1[i*5]*1000,open:m1[i*5+1]/1e6,high:m1[i*5+2]/1e6,low:m1[i*5+3]/1e6,close:m1[i*5+4]/1e6,volume:1});
+const bar1=i=>({timestamp:m1[i*5]*1000,open:m1[i*5+1]/SC,high:m1[i*5+2]/SC,low:m1[i*5+3]/SC,close:m1[i*5+4]/SC,volume:1});
 function agg(m){if(aggC[m])return aggC[m];const T=[],O=[],H=[],L=[],C=[],F=[],E=[],sz=m*60,an=m===10080?320400:61200;let key=-1;
  for(let i=0;i<N;i++){const t=m1[i*5],o=nyOff(t),k=m<=60?Math.floor(t/sz):Math.floor((t+o-an)/sz);
   if(k!==key){key=k;T.push(m<=60?k*sz:k*sz+an-o);O.push(m1[i*5+1]);H.push(m1[i*5+2]);L.push(m1[i*5+3]);C.push(m1[i*5+4]);F.push(i);E.push(i)}
@@ -72,7 +74,7 @@ function agg(m){if(aggC[m])return aggC[m];const T=[],O=[],H=[],L=[],C=[],F=[],E=
  return aggC[m]={T,O,H,L,C,F,E}}
 function mk(A,j,end){let h=A.H[j],l=A.L[j],c=A.C[j];
  if(A.E[j]>end){h=0;l=1e12;for(let i=A.F[j];i<=end;i++){if(m1[i*5+2]>h)h=m1[i*5+2];if(m1[i*5+3]<l)l=m1[i*5+3]}c=m1[end*5+4]}
- return{timestamp:A.T[j]*1000,open:A.O[j]/1e6,high:h/1e6,low:l/1e6,close:c/1e6,volume:1}}
+ return{timestamp:A.T[j]*1000,open:A.O[j]/SC,high:h/SC,low:l/SC,close:c/SC,volume:1}}
 function lastIdx(A,x){let a=0,b=A.F.length-1;while(a<b){const m=(a+b+1)>>1;if(A.F[m]<=x)a=m;else b=m-1}return a}
 function build(){const m=TFS[tf],out=[];
  if(m===1){for(let i=Math.max(0,cur-WIN+1);i<=cur;i++)out.push(bar1(i));return out}
@@ -133,7 +135,7 @@ function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHei
  x.fillStyle=P.bg;x.fillRect(0,0,w,h);
  let z={left:0,top:0,width:w-70,height:h*.7};try{const q=chart.getSize('candle_pane','main');if(q&&q.width)z=q}catch(e){}
  const n=list.length,t0=list[0].timestamp/1000,ct=m1[cur*5],t1=Math.min(list[n-1].timestamp/1000+TFS[tf]*60,ct),T=list[n-1].timestamp/1000;
- const X=t=>px(t,1).x,Y=v=>px(T,v/1e6).y;
+ const X=t=>px(t,1).x,Y=v=>px(T,v/SC).y;
  x.save();x.beginPath();x.rect(z.left,z.top,z.width,z.height);x.clip();
  const box=(r0,fill,line,ext,mid)=>{for(const r0r of vis(r0,t0,t1)){if(r0r.a>ct)continue;const r=recHL(r0r,ct),xa=X(r.a),xb=X(r.b),yh=Y(r.hi),yl=Y(r.lo);
    x.fillStyle=fill;x.fillRect(xa,yh,Math.max(1,xb-xa),yl-yh);
@@ -145,7 +147,7 @@ function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHei
  // time lines (vertical dotted) and day open
  let rg=0;for(const k of list.slice(-100))rg+=k.high-k.low;const band=rg/Math.min(100,n)*2.5;
  x.strokeStyle=P.dot;x.lineWidth=1;x.setLineDash([2,3]);
- if(VIS.tl)for(const mkr of S.mk)for(const r of vis(mkr,t0,t1)){if(r.t>ct)continue;const xx=X(r.t),p=r.p/1e6,a=px(T,p+band).y,b=px(T,p-band).y;x.beginPath();x.moveTo(xx,a);x.lineTo(xx,b);x.stroke()}
+ if(VIS.tl)for(const mkr of S.mk)for(const r of vis(mkr,t0,t1)){if(r.t>ct)continue;const xx=X(r.t),p=r.p/SC,a=px(T,p+band).y,b=px(T,p-band).y;x.beginPath();x.moveTo(xx,a);x.lineTo(xx,b);x.stroke()}
  if(VIS.open)for(const r of vis(S.open,t0,t1)){if(r.t>ct)continue;const nx=S.open.find(q=>q.t>r.t),e=nx&&nx.t<=ct?nx.t:ct,yy=Y(r.p);x.beginPath();x.moveTo(X(r.t),yy);x.lineTo(X(e),yy);x.stroke()}
  x.setLineDash([]);x.restore();
  // imbalance candles (3-candle gap): paint the middle candle body
@@ -163,7 +165,8 @@ for(const k in TFS){const b=document.createElement('button');b.textContent=k;b.d
 function mark(){document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.k===tf))}
 $('pl').onclick=play;$('bm').onclick=()=>advance(1);$('b1').onclick=nextBar;
 $('th').onclick=()=>setTheme(theme==='dark'?'light':'dark');$('eh').onchange=()=>{setEH();dirty=1};
-$('clr').onclick=()=>chart.removeOverlay();
+$('clr').onclick=()=>chart.removeOverlay();$('undo').onclick=undo;$('redo').onclick=redo;
+for(const ev of['mouseup','touchend','blur'])addEventListener(ev,()=>setTimeout(()=>{if(dragging){dragging=false;saveSoon()}},150));
 $('pair').onchange=e=>{stop();loadPair(e.target.value)};
 $('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and time first (New York time).');stop();
  const [d,t]=v.split('T'),[y,mo,da]=d.split('-').map(Number),[hh,mm]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,hh,mm)/1000;u-=berOff(u-3600);
@@ -178,33 +181,41 @@ reg('litDown',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y-4,text
 reg('litUsd',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:'$',align:'center',baseline:'middle'}}));
 const al=({points:p})=>{if(p[1]&&p[2]&&p[1].timestamp!==undefined){p[2].timestamp=p[1].timestamp;if(p[1].dataIndex!==undefined)p[2].dataIndex=p[1].dataIndex}};
 reg('litRR',4,({coordinates:c,overlay})=>{if(c.length<2)return[];const P=overlay.points,x0=c[0].x,x1=c[1].x,yE=c[0].y,yS=c[1].y,hasT=c.length>2&&P[2]&&P[2].value!==undefined,
- yT=hasT?c[2].y:yE-(yS-yE)*2,E=P[0].value,S=P[1].value,T=hasT?P[2].value:E-(S-E)*2,pip=v=>(Math.abs(v)*1e4).toFixed(1),rr=(Math.abs(T-E)/(Math.abs(S-E)||1)).toFixed(2),
+ yT=hasT?c[2].y:yE-(yS-yE)*2,E=P[0].value,S=P[1].value,T=hasT?P[2].value:E-(S-E)*2,pip=v=>(Math.abs(v)*PIP).toFixed(1),rr=(Math.abs(T-E)/(Math.abs(S-E)||1)).toFixed(2),
  tx=(t,y,col)=>({type:'text',attrs:{x:(x0+x1)/2,y,text:t,align:'center',baseline:'middle'},styles:{color:col,backgroundColor:'transparent',borderSize:0,size:12},ignoreEvent:true}),
  zone=(y,col)=>({type:'polygon',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE},{x:x1,y},{x:x0,y}]},styles:{style:'fill',color:col}});
  return[zone(yT,'rgba(8,153,129,0.28)'),zone(yS,'rgba(242,54,69,0.28)'),{type:'line',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE}]},styles:{color:'#888',size:1}},
   tx('Target '+pip(T-E)+' pips   R:R '+rr,(yE+yT)/2,'#089981'),tx('Stop '+pip(S-E)+' pips',(yE+yS)/2,'#f23645')]},{performEventMoveForDrawing:al,performEventPressedMove:al});
-let sel=null,selN='',ctrl=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0;const REG={};
+let sel=null,selN='',ctrl=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0,dragging=false,restoring=false,hist=[],hi=-1;const REG={};
 const OS=c=>({line:{color:c,size:1},polygon:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},circle:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},
  point:{color:c,borderColor:c,borderSize:0,radius:3,activeColor:c,activeBorderColor:c,activeBorderSize:0,activeRadius:3.5},
  text:{color:c,backgroundColor:'transparent',borderColor:'transparent',borderSize:0,size:14}});
 const G=c=>{const o=OS(c);o.text.size=22;return o},GD={litUp:'#089981',litDown:'#f23645',litUsd:'#e0a800'},SF=(n,c)=>GD[n]?G(c):OS(c);
-const saveSoon=()=>{clearTimeout(svT);svT=setTimeout(saveDraw,300)};
-function saveDraw(){if(!pair)return;try{const out=[];for(const id of Object.keys(REG)){const o=REG[id];if(!chart.getOverlayById(id)){delete REG[id];continue}if(o.isDrawing())continue;
- out.push({name:o.name,points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:o.styles,extendData:o.extendData})}
- localStorage.setItem('lit_draw_'+pair,JSON.stringify(out))}catch(e){st('Could not save drawings: '+e.message)}}
-function restoreDraw(){try{for(const d of JSON.parse(localStorage.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}}
-function ovl(o){const fresh=!o.points;o.styles=o.styles||SF(o.name,dcol);if(fresh)o.mode=ctrl?'strong_magnet':'normal';
+const saveSoon=()=>{if(restoring||dragging)return;clearTimeout(svT);svT=setTimeout(()=>saveDraw(),300)};
+function serial(){const out=[];for(const id of Object.keys(REG)){const o=REG[id];if(!chart.getOverlayById(id)){delete REG[id];continue}if(o.isDrawing())continue;
+ out.push({name:o.name,points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:o.styles,extendData:o.extendData})}return JSON.stringify(out)}
+function saveDraw(noHist){if(!pair)return;try{const j=serial();localStorage.setItem('lit_draw_'+pair,j);
+ if(!noHist&&j!==hist[hi]){hist.length=hi+1;hist.push(j);if(hist.length>300)hist.shift();hi=hist.length-1}histUI()}catch(e){st('Could not save drawings: '+e.message)}}
+function histReset(){hist=[];hi=-1;try{hist.push(serial());hi=0}catch(e){}histUI()}
+function histUI(){$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1}
+function applyHist(){restoring=true;try{sel=null;drawing=null;chart.removeOverlay();for(const k of Object.keys(REG))delete REG[k];
+ for(const d of JSON.parse(hist[hi]))ovl(d)}finally{restoring=false}saveDraw(true);dirty=1}
+function undo(){clearTimeout(svT);if(drawing){const id=drawing;drawing=null;try{chart.removeOverlay({id})}catch(e){}delete REG[id];return}
+ if(!dragging)saveDraw();if(hi>0){hi--;applyHist();st('Undo')}}
+function redo(){clearTimeout(svT);if(drawing)return;if(!dragging)saveDraw();if(hi<hist.length-1){hi++;applyHist();st('Redo')}}
+function restoreDraw(){restoring=true;try{for(const d of JSON.parse(localStorage.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}restoring=false;histReset()}
+function ovl(o){const fresh=!o.points;o.styles=o.styles||SF(o.name,dcol);o.mode=ctrl?'strong_magnet':'normal';
  o.onRightClick=()=>true;
  o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;return true};
  o.onClick=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
- o.onPressedMoveStart=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
- o.onDrawEnd=()=>{drawing=null;lastDraw=Date.now();saveSoon();return true};o.onPressedMoveEnd=()=>{saveSoon();return true};o.onRemoved=e=>{delete REG[e.overlay.id];saveSoon();return true};
+ o.onPressedMoveStart=e=>{dragging=true;if(ctrl&&!/point_/.test(e.figureKey||'')&&Date.now()-lastDraw>600)dup(e.overlay);return true};
+ o.onDrawEnd=()=>{drawing=null;lastDraw=Date.now();saveSoon();return true};o.onPressedMoveEnd=()=>{dragging=false;saveSoon();return true};o.onRemoved=e=>{delete REG[e.overlay.id];saveSoon();return true};
  const id=chart.createOverlay(o),ins=id?chart.getOverlayById(id):null;if(ins)REG[id]=ins;
  // a fast second click is read by the library as a double-click, which cancels the line: treat it as a normal click instead
  if(ins&&fresh){drawing=id;if(o.name!=='litPoly')ins.forceComplete=function(){this.nextStep()}}
  if(ins&&!fresh)saveSoon();return id}
 function dup(v){ovl({name:v.name,points:v.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:v.extendData,lock:false})}
-function magnet(){if(!drawing)return;const ins=chart.getOverlayById(drawing);if(ins)ins.mode=ctrl?'strong_magnet':'normal'}
+function magnet(){const m=ctrl?'strong_magnet':'normal';for(const id of Object.keys(REG)){const ins=chart.getOverlayById(id);if(ins)ins.mode=m}}
 function tool(n){const o={name:n};if(n==='plainText'){const t=prompt('Text:');if(!t)return;o.extendData=t}
  if(GD[n])o.styles=G(GD[n]);if(!ovl(o))st('Tool "'+n+'" is not available.')}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
@@ -222,7 +233,9 @@ const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'
 function numpad(c){const sp=$('sp'),v=d=>{sp.selectedIndex=Math.max(0,Math.min(sp.options.length-1,sp.selectedIndex+d));st('Replay speed: '+sp.options[sp.selectedIndex].text)};
  if(c==='Numpad6')nextBar();else if(c==='Numpad5'){if(!timer)play()}else if(c==='Numpad4')stop();else if(c==='Numpad8')v(1);else if(c==='Numpad2')v(-1)}
 const hp=()=>$('help').style.display=$('help').style.display==='block'?'none':'block';$('hp').onclick=hp;
-addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
+addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;
+ if((e.ctrlKey||e.metaKey)&&!e.altKey){const z=e.key.toLowerCase();if(z==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(z==='y'){e.preventDefault();redo();return}}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}
  else if(e.code.startsWith('Numpad'))numpad(e.code);
  else if(e.shiftKey&&/^Digit[1-7]$/.test(e.code)){tf=TK[e.code.slice(5)];mark();apply()}
@@ -233,6 +246,7 @@ addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}c
 addEventListener('keyup',e=>{if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{mark();setTheme('light');
+ try{META=await (await fetch('/data/meta.json')).json()}catch(e){META={}}
  const ps=await (await fetch('/api/pairs')).json();if(!ps.length)return st('No data found. Run: node build-data.js');
  $('pair').innerHTML=ps.map(p=>'<option value="'+p+'">'+p.toUpperCase()+'</option>').join('');
  await loadPair(ps[0]);requestAnimationFrame(frame)})().catch(e=>st('Error: '+e.message));

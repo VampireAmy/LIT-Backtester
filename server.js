@@ -17,6 +17,7 @@ http.createServer((req, res) => {
   }
   if (u === '/journal') return send(res, path.join(ROOT, 'journal.html'));
   if (u.startsWith('/data/') && /^\/data\/[a-z]+\.bin$/.test(u)) return send(res, path.join(ROOT, 'data', 'bin', u.slice(6)));
+  if (u === '/data/meta.json') { const m = path.join(ROOT, 'data', 'bin', 'meta.json'); return fs.existsSync(m) ? send(res, m) : (res.writeHead(200, { 'Content-Type': 'application/json' }), res.end('{}')); }
   if (u === '/sw.js') { res.writeHead(404); return res.end(); }
   const f = path.join(ROOT, 'public', u === '/' ? 'index.html' : u);
   if (!f.startsWith(path.join(ROOT, 'public'))) { res.writeHead(403); return res.end(); }

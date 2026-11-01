@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 // ---------- SETTINGS (edit here) ----------
-const PAIRS = ['eurusd', 'gbpusd', 'gbpchf'];
+const PAIRS = ['eurusd', 'gbpusd', 'gbpchf', 'xauusd'];
 const M1_FROM = '2021-10-01';   // 1-minute bars (builds 1M/5M/15M, ~5 years)
 const H1_FROM = '2016-10-01';   // 1-hour bars (builds 1H/4H/Daily/Weekly, ~10 years)
 // ------------------------------------------

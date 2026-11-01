@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 // ---------- SETTINGS (edit here) ----------
-const PAIRS = ['eurusd', 'gbpusd', 'gbpchf'];
+const PAIRS = ['eurusd', 'gbpusd', 'gbpchf', 'xauusd'];
 const FROM_YEAR = 2016;           // 2016 = ~10 years. Use 2021 for ~5 years (much smaller/faster).
 const PAUSE_MS = 2500;            // be polite to the free site
 // ------------------------------------------
