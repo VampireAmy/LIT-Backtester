@@ -1,4 +1,5 @@
 // LIT Backtester - resumable Dukascopy downloader.
+// Dukascopy data is UTC and becomes a SECOND source next to HistData (e.g. "EURUSD (Dukascopy)", "US30 (Dukascopy)") after you run build-data.js / start.bat.
 // Usage:  node download.js            (everything)
 //         node download.js eurusd     (one pair only)
 // Safe to stop and re-run: finished files are skipped, only missing ones download.
@@ -9,7 +10,8 @@ const fs = require('fs');
 const path = require('path');
 
 // ---------- SETTINGS (edit here) ----------
-const PAIRS = ['eurusd', 'gbpusd', 'gbpchf', 'xauusd'];
+const PAIRS = ['eurusd', 'gbpusd', 'gbpchf', 'xauusd', 'usa30idxusd'];   // usa30idxusd = US30 / Dow Jones index
+const DO_H1 = false;            // the app only uses 1-minute data now, so skip the hourly files (faster). Set true if you still want them.
 const M1_FROM = '2021-10-01';   // 1-minute bars (builds 1M/5M/15M, ~5 years)
 const H1_FROM = '2016-10-01';   // 1-hour bars (builds 1H/4H/Daily/Weekly, ~10 years)
 // ------------------------------------------
@@ -65,8 +67,8 @@ function run(pair, tf, c) {
 }
 
 for (const pair of only) {
-  console.log(`\n===== ${pair.toUpperCase()} : 1-hour history =====`);
-  for (const c of chunks(H1_FROM, 'year')) run(pair, 'h1', c);
+  if (DO_H1) console.log(`\n===== ${pair.toUpperCase()} : 1-hour history =====`);
+  if (DO_H1) for (const c of chunks(H1_FROM, 'year')) run(pair, 'h1', c);
   console.log(`\n===== ${pair.toUpperCase()} : 1-minute history =====`);
   for (const c of chunks(M1_FROM, 'month')) run(pair, 'm1', c);
 }
