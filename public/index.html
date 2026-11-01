@@ -16,6 +16,7 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 #ind{top:34px;left:8px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:200px}
 #ind .row{display:flex;gap:6px;align-items:center;cursor:pointer;padding:1px 5px;border-radius:4px;user-select:none}
 #ind .row:hover{background:var(--bt)}#ind .ic{opacity:.6;display:inline-flex}.off .ic{opacity:.45}#ind .row:hover .ic{opacity:1}#ind .off span{opacity:.4;text-decoration:line-through}
+#ind .wme{display:flex;flex-direction:column;gap:3px;margin:2px 0 4px 22px}#ind .wme input{font-size:12px;font-family:inherit;width:170px;padding:2px 5px;background:var(--bg);color:inherit;border:1px solid var(--bd);border-radius:3px}#ind .wme small{opacity:.5;font-size:10px}
 #ind .chev{padding:0 7px;line-height:16px;margin-top:2px;background:var(--bg);opacity:.85}
 #dd{position:relative}#ddm{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:210px}
 #ddm.open{display:block}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
@@ -38,7 +39,7 @@ input[type=color]{padding:0;width:30px;height:24px}
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
  <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -56,7 +57,8 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr'
 function fmtD(ms,time){const t=ms/1000,d=new Date((t+berOff(t))*1000);return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2)+(time?' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes()):'')}
 function fmtAx(ms,f){const t=ms/1000,d=new Date((t+berOff(t))*1000);if(f==='HH:mm')return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes());
  if(f==='YYYY-MM-DD')return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()];if(f==='YYYY-MM')return MN[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2);return String(d.getUTCFullYear())}
-const berC={},VIS={asia:1,err:1,lon:1,ny:1,tl:1,open:1,imb:1,eh:1};
+const berC={},VIS={asia:1,err:1,lon:1,ny:1,tl:1,open:1,imb:1,eh:1,wm:1};
+let WM={t:'Title',s:'Subtitle | Subtitle'};try{const j=JSON.parse(localStorage.getItem('lit_wm')||'null');if(j&&typeof j.t==='string'&&typeof j.s==='string')WM=j}catch(e){}
 function berOff(t){const y=new Date(t*1000).getUTCFullYear();let b=berC[y];
  if(!b)b=berC[y]=[Date.UTC(y,2,31-new Date(Date.UTC(y,2,31)).getUTCDay(),1)/1000,Date.UTC(y,9,31-new Date(Date.UTC(y,9,31)).getUTCDay(),1)/1000];
  return(t>=b[0]&&t<b[1])?7200:3600}
@@ -87,19 +89,19 @@ function advance(n){cur=Math.min(N-1,cur+n);const m=TFS[tf];let b;
 function updInfo(){const t=m1[cur*5];st(pair.toUpperCase()+'  '+fmtD(t*1000,true)+' Berlin   |   '+tf)}
 function nextBar(){const m=TFS[tf];if(m===1)return advance(1);const A=agg(m),j=lastIdx(A,cur);const e=A.E[j]>cur?A.E[j]:(j+1<A.F.length?A.E[j+1]:cur);advance(Math.max(1,e-cur))}
 // ---------- sessions (scan all 1M data once) ----------
-// Session times below are written in New York minutes. SESS_CLOCK picks which clock they are applied on:
-//  'ber' = fixed Berlin clock (NY+6h): Asia is 23:00-07:00 Berlin ALL year, like the TradingView LIT Timings indicator.
-//  'ny'  = follows New York DST, so in the ~4 weeks/yr when US and EU DST differ, sessions shift 1h on the Berlin chart.
-const SESS_CLOCK='ber',SH=SESS_CLOCK==='ber'?360:0;
-const DEF=[['asia',1020,60],['err',1020,1080],['lon',180,245],['ny',540,605]].map(([n,a,b])=>[n,(a+SH)%1440,(b+SH)%1440]),MK=[120,270,390,660].map(m=>(m+SH)%1440);
-function inR(w,a,b){return a<b?(w>=a&&w<b):(w>=a||w<b)}
-function scan(){S={asia:[],err:[],lon:[],ny:[],mk:[[],[],[],[]],open:[]};const rec={},was={};let dk=-1e9;
- for(let i=0;i<N;i++){const t=m1[i*5],w=t+nyOff(t),wm=Math.floor((SESS_CLOCK==='ber'?t+berOff(t):w)/60)%1440,k=Math.floor((w-61200)/86400),h=m1[i*5+2],l=m1[i*5+3];
-  if(k!==dk){dk=k;S.open.push({t,p:m1[i*5+1],i})}
-  for(const[n,a,b]of DEF){const x=inR(wm,a,b);
-   if(x){if(!was[n]){rec[n]={a:t,b:t,hi:h,lo:l,i0:i,i1:i};S[n].push(rec[n])}else{const r=rec[n];r.b=t;r.i1=i;if(h>r.hi)r.hi=h;if(l<r.lo)r.lo=l}}
-   was[n]=x}
-  const q=MK.indexOf(wm);if(q>=0)S.mk[q].push({t,p:m1[i*5+4]})}}
+// Every timing hangs off the trading day's real open (first 1M bar after the 17:00 New York roll):
+// that is 23:00 Berlin normally, 00:00 if the day opened late, etc. Offsets are minutes after the open.
+const DEF=[['asia',0,480],['err',0,60],['lon',600,665],['ny',960,1025]],  // Asia 8h | Frankfurt open line +9h | London box +10h (1h, drawn 65m)
+ MK=[540,690,810,1080];  // Frankfurt open, MMM1 (London +1h30), MMM2 (+2h), London close (NY box +2h30, +1h after box ends)
+function lb(t){let a=0,b=N;while(a<b){const m=(a+b)>>1;if(m1[m*5]<t)a=m+1;else b=m}return a}
+function scan(){S={asia:[],err:[],lon:[],ny:[],mk:[[],[],[],[]],open:[]};let dk=-1e9;
+ for(let i=0;i<N;i++){const t=m1[i*5],k=Math.floor((t+nyOff(t)-61200)/86400);if(k!==dk){dk=k;S.open.push({t,p:m1[i*5+1],i})}}
+ const O=S.open;
+ for(let j=0;j<O.length;j++){const o=O[j];if((j+1<O.length?O[j+1].i:N)-o.i<120)continue; // skip stray bars (not a real trading day)
+  for(const[n,a,b]of DEF){const i0=lb(o.t+a*60),i1=lb(o.t+b*60)-1;if(i1<i0||m1[i0*5]>=o.t+b*60)continue;
+   let hi=0,lo=1e12;for(let i=i0;i<=i1;i++){if(m1[i*5+2]>hi)hi=m1[i*5+2];if(m1[i*5+3]<lo)lo=m1[i*5+3]}
+   S[n].push({a:m1[i0*5],b:m1[i1*5],hi,lo,i0,i1,o:o.t})}
+  MK.forEach((m,q)=>{const t=o.t+m*60,i=lb(t);if(i<N&&m1[i*5]-t<300)S.mk[q].push({t,p:m1[i*5+4]})})}}
 // ---------- theme ----------
 const PAL={light:{bg:'#fff',grid:'#fafafb',af:'#ecf6ed',al:'#64ba68',er:'#a5e4e4',gb:'#e1e1e1',mid:'#5b655c',dot:'#232323',up:'#d8d8d8',upb:'#5d5d5d',dn:'#000',dnb:'#000',ib:'#b4ebf1',ie:'#f7bbd0',ix:'#5d5d5d',tx:'#555',mono:'#000',c1:'#2962ff',c2:'#ff6d00'},
  dark:{bg:'#000',grid:'#111',af:'#071108',al:'#419745',er:'#054445',gb:'#4c4c4c',mid:'#357b38',dot:'#888',up:'#fff',upb:'#fff',dn:'#eb729f',dnb:'#dd2067',ib:'#b4ebf1',ie:'#f7bbd0',ix:'#b4ebf1',tx:'#999',mono:'#fff',c1:'#5c9dff',c2:'#ffa040'}};
@@ -133,18 +135,20 @@ function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;
  const n=list.length,a=list[n-1],b=list[Math.max(0,n-30)],p0=a.close,pa=px(a.timestamp/1000,p0),pb=px(b.timestamp/1000,p0*1.01);
  const s=[pa.x,pa.y,pb.x,pb.y,n,$('wrap').clientWidth,$('wrap').clientHeight,devicePixelRatio].join();if(s===sig&&!dirty)return;sig=s;dirty=0;draw()}
 function size(c,w,h){const d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return x}
-function recHL(r,ct){if(r.b<=ct)return r;let hi=0,lo=1e12;for(let i=r.i0;i<=cur;i++){if(m1[i*5+2]>hi)hi=m1[i*5+2];if(m1[i*5+3]<lo)lo=m1[i*5+3]}return{a:r.a,b:ct,hi,lo}}
+function recHL(r,ct){if(r.b<=ct)return r;let hi=0,lo=1e12;for(let i=r.i0;i<=cur;i++){if(m1[i*5+2]>hi)hi=m1[i*5+2];if(m1[i*5+3]<lo)lo=m1[i*5+3]}return{a:r.a,b:ct,hi,lo,o:r.o}}
 function vis(arr,t0,t1){let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;(arr[m].b!==undefined?arr[m].b:arr[m].t)<t0?lo=m+1:hi=m}const o=[];for(let i=Math.max(0,lo-1);i<arr.length;i++){const r=arr[i],a=r.a!==undefined?r.a:r.t;if(a>t1)break;o.push(r)}return o}
 function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHeight,x=size(bgc,w,h),f=size(fg,w,h);
  x.fillStyle=P.bg;x.fillRect(0,0,w,h);
  let z={left:0,top:0,width:w-70,height:h*.7};try{const q=chart.getSize('candle_pane','main');if(q&&q.width)z=q}catch(e){}
+ if(VIS.wm){x.save();x.fillStyle=P.tx;x.textAlign='center';x.textBaseline='alphabetic';const cx=z.left+z.width/2,F="'Open Sans','Segoe UI',Arial,sans-serif";
+  if(WM.t){x.font='700 22px '+F;x.fillText(WM.t,cx,z.top+32)}if(WM.s){x.font='400 12px '+F;x.fillText(WM.s,cx,z.top+54)}x.restore()}
  const n=list.length,t0=list[0].timestamp/1000,ct=m1[cur*5],t1=Math.min(list[n-1].timestamp/1000+TFS[tf]*60,ct),T=list[n-1].timestamp/1000;
  const X=t=>px(t,1).x,Y=v=>px(T,v/SC).y;
  x.save();x.beginPath();x.rect(z.left,z.top,z.width,z.height);x.clip();
  const box=(r0,fill,line,ext,mid)=>{for(const r0r of vis(r0,t0,t1)){if(r0r.a>ct)continue;const r=recHL(r0r,ct),xa=X(r.a),xb=X(r.b),yh=Y(r.hi),yl=Y(r.lo);
    x.fillStyle=fill;x.fillRect(xa,yh,Math.max(1,xb-xa),yl-yh);
    if(line){x.strokeStyle=line;x.lineWidth=1;x.strokeRect(xa,yh,xb-xa,yl-yh);
-    const o=nyOff(r.a),e=Math.min(ct,(Math.floor((r.a+o-61200)/86400)+1)*86400+61200-o);
+    const e=Math.min(ct,r.o+MK[3]*60); // Asia high/low/mid lines run until the London close line
     if(ext){const xe=X(e);x.beginPath();x.moveTo(xb,yh);x.lineTo(xe,yh);x.moveTo(xb,yl);x.lineTo(xe,yl);x.stroke();
      x.strokeStyle=P.mid;const ym=(yh+yl)/2;x.beginPath();x.moveTo(xa,ym);x.lineTo(xe,ym);x.stroke()}}}};
  if(VIS.asia)box(S.asia,P.af,P.al,true);if(VIS.err)box(S.err,P.er);if(VIS.lon)box(S.lon,P.gb);if(VIS.ny)box(S.ny,P.gb);
@@ -195,7 +199,10 @@ reg('litRR',4,({coordinates:c,overlay})=>{if(c.length<2)return[];const P=overlay
  zone=(y,col)=>({type:'polygon',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE},{x:x1,y},{x:x0,y}]},styles:{style:'fill',color:col}});
  return[zone(yT,'rgba(8,153,129,0.28)'),zone(yS,'rgba(242,54,69,0.28)'),{type:'line',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE}]},styles:{color:'#888',size:1}},
   tx('Target '+pip(T-E)+' pips   R:R '+rr,(yE+yT)/2,'#089981'),tx('Stop '+pip(S-E)+' pips',(yE+yS)/2,'#f23645')]},{performEventMoveForDrawing:al,performEventPressedMove:al});
-let sel=null,selN='',ctrl=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0,dragging=false,restoring=false,hist=[],hi=-1;const REG={};
+// Trendline: hold Shift while drawing or dragging an end point to keep it perfectly horizontal (0 degrees).
+const flat=({points:p,performPointIndex:i})=>{if(!shiftDown||i===undefined||p.length<2)return;const o=p[i===0?1:0];if(o&&p[i]&&o.value!==undefined)p[i].value=o.value};
+reg('segment',3,({coordinates:c})=>c.length===2?{type:'line',attrs:{coordinates:c}}:[],{needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,performEventMoveForDrawing:flat,performEventPressedMove:flat});
+let sel=null,selN='',ctrl=false,shiftDown=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0,dragging=false,restoring=false,hist=[],hi=-1;const REG={};
 const OS=c=>({line:{color:c,size:1},polygon:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},circle:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},
  point:{color:c,borderColor:c,borderSize:0,radius:3,activeColor:c,activeBorderColor:c,activeBorderSize:0,activeRadius:3.5},
  text:{color:c,backgroundColor:'transparent',borderColor:'transparent',borderSize:0,size:14}});
@@ -244,24 +251,33 @@ function pickAt(cx,cy){const k=candleAt(cx,cy);if(!k)return st('No candle there 
 $('pk').onclick=()=>setPick(!picking);
 $('chart').addEventListener('mousemove',e=>{if(!picking)return;const k=candleAt(e.clientX,e.clientY),t=k?k.timestamp:null;if(t!==hov){hov=t;dirty=1}});
 $('chart').addEventListener('mouseleave',()=>{if(hov!==null){hov=null;dirty=1}});
-$('chart').addEventListener('mousedown',e=>{pd=[e.clientX,e.clientY]},true);
+$('chart').addEventListener('mousedown',e=>{shiftDown=e.shiftKey;pd=[e.clientX,e.clientY]},true);$('chart').addEventListener('mousemove',e=>{shiftDown=e.shiftKey},true);
 $('chart').addEventListener('click',e=>{if(!picking)return;e.stopPropagation();e.preventDefault();
  if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>4)return;pickAt(e.clientX,e.clientY)},true);
 // ---------- indicator list ----------
-const IND=[['tim','LIT - Timings'],['imb','Imbalance'],['eh','Entry Helper']],GROUP={tim:['asia','err','lon','ny','tl','open']};
+const IND=[['tim','LIT - Timings'],['imb','Imbalance'],['eh','Entry Helper'],['wm','Watermark']],GROUP={tim:['asia','err','lon','ny','tl','open']};
 const EYE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 EYE_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
 isOn=k=>GROUP[k]?GROUP[k].some(g=>VIS[g]):VIS[k];
-let coll=false;
-function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(isOn(k)?'':' off')+'" data-k="'+k+'"><span class="ic">'+(isOn(k)?EYE:EYE_OFF)+'</span><span>'+n+'</span></div>').join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
+let coll=false,wmEdit=false,wmClk=0;
+function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(isOn(k)?'':' off')+'" data-k="'+k+'"><span class="ic">'+(isOn(k)?EYE:EYE_OFF)+'</span><span>'+n+'</span></div>'+(k==='wm'&&wmEdit?'<div class="wme"><input id="wmT" placeholder="Title" spellcheck="false"><input id="wmS" placeholder="Subtitle | Subtitle" spellcheck="false"><small>Enter = done</small></div>':'')).join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
 function toggleVis(k){if(GROUP[k]){const v=isOn(k)?0:1;for(const g of GROUP[k])VIS[g]=v;drawInd();dirty=1;return}VIS[k]=VIS[k]?0:1;if(k==='eh'){if(VIS.eh){chart.createIndicator('EH',false,{id:'eh_pane',height:130});setEH()}else chart.removeIndicator('eh_pane','EH')}drawInd();dirty=1}
-$('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}const k=e.target.closest('[data-k]');if(k)toggleVis(k.dataset.k)};drawInd();
+$('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}const k=e.target.closest('[data-k]');if(!k)return;
+ // Watermark name: single click toggles (after a short wait), double click opens the editor. The eye icon toggles at once.
+ if(k.dataset.k==='wm'&&!e.target.closest('.ic')){if(wmClk){clearTimeout(wmClk);wmClk=0;wmEdit?wmClose():wmOpen()}else wmClk=setTimeout(()=>{wmClk=0;toggleVis('wm')},260);return}
+ toggleVis(k.dataset.k)};drawInd();
+// double-click the Watermark name -> edit title / subtitle (delegated, because the list is re-rendered on every click)
+function wmClose(){wmEdit=false;drawInd()}
+function wmOpen(){wmEdit=true;drawInd();const a=$('wmT'),b=$('wmS');a.value=WM.t;b.value=WM.s;
+ for(const el of[a,b]){el.oninput=()=>{WM={t:a.value,s:b.value};try{localStorage.setItem('lit_wm',JSON.stringify(WM))}catch(e){}dirty=1};
+  el.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();wmClose()}}}
+ a.focus();a.select()}
 // ---------- keyboard ----------
 const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',w:'litUp',d:'litDown',s:'litDown',q:'litUsd','$':'litUsd'},DT={'1':'segment','2':'litRect','3':'litRR','4':'plainText','5':'litPoly','6':'litCircle'};
 function numpad(c){const sp=$('sp'),v=d=>{sp.selectedIndex=Math.max(0,Math.min(sp.options.length-1,sp.selectedIndex+d));st('Replay speed: '+sp.options[sp.selectedIndex].text)};
  if(c==='Numpad6')nextBar();else if(c==='Numpad5'){if(!timer)play()}else if(c==='Numpad4')stop();else if(c==='Numpad8')v(1);else if(c==='Numpad2')v(-1)}
 const hp=()=>$('help').style.display=$('help').style.display==='block'?'none':'block';$('hp').onclick=hp;
-addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;
+addEventListener('keydown',e=>{shiftDown=e.shiftKey;if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;
  if((e.ctrlKey||e.metaKey)&&!e.altKey){const z=e.key.toLowerCase();if(z==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(z==='y'){e.preventDefault();redo();return}}
  if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}
@@ -271,7 +287,7 @@ addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}c
  else if(TL[kl])tool(TL[kl]);
  else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;saveSoon()}}
  else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
-addEventListener('keyup',e=>{if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;magnet()});
+addEventListener('keyup',e=>{shiftDown=e.shiftKey;if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;shiftDown=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{mark();setTheme('light');
  try{META=await (await fetch('/data/meta.json')).json()}catch(e){META={}}
