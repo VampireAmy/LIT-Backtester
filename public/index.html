@@ -6,7 +6,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px sy
 #bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px;border-bottom:1px solid var(--bd)}
 button,select,input,a.b{background:var(--bt);color:var(--fg);border:1px solid var(--bd);border-radius:4px;padding:3px 8px;font:inherit;text-decoration:none;cursor:pointer}
 button.on{outline:2px solid #64ba68}.sp{width:10px}
-#wrap{position:relative;height:calc(100% - 60px)}
+body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:none}
+#wrap{position:relative;flex:1;min-height:0}
 #wrap>*{position:absolute;left:0;top:0;width:100%;height:100%}
 #bgc{z-index:0}#chart{z-index:1}#fg{z-index:2;pointer-events:none}
 #st{padding:2px 8px;font-size:12px;height:18px;opacity:.85}
@@ -124,7 +125,7 @@ const bgc=$('bgc'),fg=$('fg');
 function px(t,v){const r=chart.convertToPixel({timestamp:t*1000,value:v},{paneId:'candle_pane'});return r||{x:NaN,y:NaN}}
 function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;
  const n=list.length,a=list[n-1],b=list[Math.max(0,n-30)],p0=a.close,pa=px(a.timestamp/1000,p0),pb=px(b.timestamp/1000,p0*1.01);
- const s=[pa.x,pa.y,pb.x,pb.y,n,$('wrap').clientWidth,$('wrap').clientHeight].join();if(s===sig&&!dirty)return;sig=s;dirty=0;draw()}
+ const s=[pa.x,pa.y,pb.x,pb.y,n,$('wrap').clientWidth,$('wrap').clientHeight,devicePixelRatio].join();if(s===sig&&!dirty)return;sig=s;dirty=0;draw()}
 function size(c,w,h){const d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return x}
 function recHL(r,ct){if(r.b<=ct)return r;let hi=0,lo=1e12;for(let i=r.i0;i<=cur;i++){if(m1[i*5+2]>hi)hi=m1[i*5+2];if(m1[i*5+3]<lo)lo=m1[i*5+3]}return{a:r.a,b:ct,hi,lo}}
 function vis(arr,t0,t1){let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;(arr[m].b!==undefined?arr[m].b:arr[m].t)<t0?lo=m+1:hi=m}const o=[];for(let i=Math.max(0,lo-1);i<arr.length;i++){const r=arr[i],a=r.a!==undefined?r.a:r.t;if(a>t1)break;o.push(r)}return o}
@@ -230,7 +231,7 @@ addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}c
  else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;saveSoon()}}
  else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
 addEventListener('keyup',e=>{if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;magnet()});
-addEventListener('resize',()=>{chart.resize();dirty=1});
+addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{mark();setTheme('light');
  const ps=await (await fetch('/api/pairs')).json();if(!ps.length)return st('No data found. Run: node build-data.js');
  $('pair').innerHTML=ps.map(p=>'<option value="'+p+'">'+p.toUpperCase()+'</option>').join('');
