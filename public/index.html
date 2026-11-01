@@ -24,7 +24,7 @@ input[type=color]{padding:0;width:30px;height:24px}
 <div id="bar">
  <select id="pair"></select><span class="sp"></span><span id="tfs"></span><span class="sp"></span>
  <button id="jmp">Go to</button><input id="dt" type="datetime-local">
- <button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
+ <button id="pk" title="Pick a candle on the chart to continue the backtest from (K)">Pick candle</button><button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
  <select id="sp"><option value="1">1m/s</option><option value="5" selected>5m/s</option><option value="15">15m/s</option><option value="60">1h/s</option><option value="240">4h/s</option></select>
  <span class="sp"></span>
  <span id="dd"><button id="ddb">Draw ▾</button><div id="ddm">
@@ -38,7 +38,7 @@ input[type=color]{padding:0;width:30px;height:24px}
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
  <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -222,6 +222,19 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t)
 $('ddb').onclick=e=>{e.stopPropagation();$('ddm').classList.toggle('open')};addEventListener('click',()=>$('ddm').classList.remove('open'));
 $('col').oninput=e=>{dcol=e.target.value;if(sel&&selN!=='litRR'){chart.overrideOverlay({id:sel,styles:SF(selN,dcol)});saveSoon()}};
 $('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
+// ---------- pick a candle to backtest from ----------
+let picking=false,pd=null;
+function setPick(on){if(on&&drawing)return;picking=on;$('pk').classList.toggle('on',on);$('chart').style.cursor=on?'crosshair':'';if(on){stop();st('Pick mode: click a candle to start from it (Esc cancels).')}else updInfo()}
+function pickAt(cx,cy){const r=$('chart').getBoundingClientRect();let p=null;try{p=chart.convertFromPixel({x:cx-r.left,y:cy-r.top},{paneId:'candle_pane'})}catch(e){}
+ const k=p&&p.dataIndex!==undefined?list[p.dataIndex]:null;if(!k)return st('No candle there - click on a candle.');
+ const ts=k.timestamp/1000,m=TFS[tf];let idx;
+ if(m===1){let a=0,b=N-1;while(a<b){const q=(a+b)>>1;m1[q*5]<ts?a=q+1:b=q}idx=a}
+ else{const A=agg(m);let a=0,b=A.T.length-1;while(a<b){const q=(a+b)>>1;A.T[q]<ts?a=q+1:b=q}idx=A.E[a]}
+ setPick(false);cur=Math.min(N-1,idx);apply()}
+$('pk').onclick=()=>setPick(!picking);
+$('chart').addEventListener('mousedown',e=>{pd=[e.clientX,e.clientY]},true);
+$('chart').addEventListener('click',e=>{if(!picking)return;e.stopPropagation();e.preventDefault();
+ if(pd&&Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>4)return;pickAt(e.clientX,e.clientY)},true);
 // ---------- indicator list ----------
 const IND=[['asia','Asia range'],['err','Asia error range'],['lon','London open'],['ny','NY trap'],['tl','Time lines'],['open','Day open'],['imb','Imbalance'],['eh','Entry Helper']];
 let coll=false;
@@ -242,7 +255,7 @@ addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}c
  else if(!e.shiftKey&&/^Digit[1-6]$/.test(e.code))tool(DT[e.code.slice(5)]);
  else if(TL[kl])tool(TL[kl]);
  else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;saveSoon()}}
- else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
+ else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
 addEventListener('keyup',e=>{if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{mark();setTheme('light');
