@@ -21,6 +21,7 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 #dd{position:relative}#ddm{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:210px}
 #ddm.open{display:block}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
 input[type=color]{padding:0;width:30px;height:24px}
+#sws{display:inline-flex;gap:3px;align-items:center;margin:0 4px}#sws i{width:16px;height:16px;border-radius:3px;border:1px solid var(--bd);cursor:pointer;display:inline-block}#sws i:hover{outline:2px solid var(--fg);outline-offset:1px}#colsv{padding:0 7px}
 </style></head><body>
 <div id="bar">
  <select id="pair"></select><span class="sp"></span><span id="tfs"></span><span class="sp"></span>
@@ -35,9 +36,9 @@ input[type=color]{padding:0;width:30px;height:24px}
 <button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button>
 <button id="clr">Clear all drawings</button></div></span>
  <button id="undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷</button>
- <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="hp" title="Shortcuts">?</button>
+ <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="colsv" title="Save this colour">+</button><span id="sws" title="Click = use colour &middot; right-click = remove"></span><input id="lbl" placeholder="Rectangle label" spellcheck="false" style="display:none;width:130px"><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
- <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
+ <button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it)">Shot</button><button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
 <div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
@@ -114,8 +115,8 @@ function setTheme(t){theme=t;const P=PAL[t];document.body.className=t==='dark'?'
    tooltip:{text:{color:P.tx}}},indicator:{tooltip:{text:{color:P.tx}}},crosshair:{horizontal:{text:{backgroundColor:P.tx}},vertical:{text:{backgroundColor:P.tx}}}});
  setEH();dirty=1}
 function setEH(){const P=PAL[theme],c=$('eh').value==='col';
- const ln=(color,size,d)=>({style:d?'dashed':'solid',smooth:false,size,color,dashedValue:[3,3]});
- try{chart.overrideIndicator({name:'EH',styles:{lines:[ln(c?P.c1:P.mono,1),ln(c?P.c2:P.mono,2),ln(P.tx,1,1)]}},'eh_pane')}catch(e){}}
+ const ln=(color,d)=>({style:d?'dashed':'solid',smooth:false,size:1,color,dashedValue:[3,3]}); // same (thinnest) width for every line
+ try{chart.overrideIndicator({name:'EH',styles:{lines:[ln(c?P.c1:P.mono),ln(c?P.c2:P.mono),ln(c?P.tx:P.mono,c)]}},'eh_pane')}catch(e){}} // black/white = all solid
 // ---------- chart ----------
 klinecharts.registerIndicator({name:'EH',shortName:'EH',calcParams:[50,50],precision:2,
  figures:[{key:'rsi',title:'RSI: ',type:'line'},{key:'ma',title:'AVG: ',type:'line'},{key:'mid',title:'',type:'line'}],
@@ -188,7 +189,8 @@ $('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and tim
  let a=0,b=N-1;while(a<b){const m=(a+b)>>1;m1[m*5]<u?a=m+1:b=m}cur=a;apply()};
 const reg=(name,steps,fn,x)=>klinecharts.registerOverlay(Object.assign({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:fn},x||{}));
 reg('plainText',2,({coordinates:c,overlay})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:String(overlay.extendData||''),baseline:'middle'}}));
-reg('litRect',3,({coordinates:c})=>c.length<2?[]:{type:'polygon',attrs:{coordinates:[{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y},{x:c[1].x,y:c[1].y},{x:c[0].x,y:c[1].y}]}});
+reg('litRect',3,({coordinates:c,overlay})=>{if(c.length<2)return[];const poly={type:'polygon',attrs:{coordinates:[{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y},{x:c[1].x,y:c[1].y},{x:c[0].x,y:c[1].y}]}},t=overlay.extendData;
+ return t?[poly,{type:'text',ignoreEvent:true,attrs:{x:Math.min(c[0].x,c[1].x)+6,y:Math.min(c[0].y,c[1].y)+5,text:String(t),align:'left',baseline:'top'}}]:poly});
 reg('litCircle',3,({coordinates:c})=>c.length<2?[]:{type:'circle',attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)}});
 reg('litPoly',1000,({coordinates:c})=>c.length<2?[]:{type:'line',attrs:{coordinates:c}});
 reg('litUp',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y+4,text:'\u25B2',align:'center',baseline:'top'}}));
@@ -224,7 +226,7 @@ function redo(){clearTimeout(svT);if(drawing)return;if(!dragging)saveDraw();if(h
 function restoreDraw(){restoring=true;try{for(const d of JSON.parse(localStorage.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}restoring=false;histReset()}
 function ovl(o){const fresh=!o.points;o.styles=o.styles||SF(o.name,dcol);o.mode=ctrl?'strong_magnet':'normal';
  o.onRightClick=()=>true;
- o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;return true};
+ o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;updLbl();return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;updLbl();return true};
  o.onClick=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
  o.onPressedMoveStart=e=>{dragging=true;if(ctrl&&!/point_/.test(e.figureKey||'')&&Date.now()-lastDraw>600)dup(e.overlay);return true};
  o.onDrawEnd=()=>{drawing=null;lastDraw=Date.now();saveSoon();return true};o.onPressedMoveEnd=()=>{dragging=false;saveSoon();return true};o.onRemoved=e=>{delete REG[e.overlay.id];saveSoon();return true};
@@ -239,6 +241,37 @@ function tool(n){const o={name:n};if(n==='plainText'){const t=prompt('Text:');if
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
 $('ddb').onclick=e=>{e.stopPropagation();$('ddm').classList.toggle('open')};addEventListener('click',()=>$('ddm').classList.remove('open'));
 $('col').oninput=e=>{dcol=e.target.value;if(sel&&selN!=='litRR'){chart.overrideOverlay({id:sel,styles:SF(selN,dcol)});saveSoon()}};
+// saved colours (shared by every drawing tool, incl. rectangles)
+let SWS=[];try{SWS=JSON.parse(localStorage.getItem('lit_cols')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c))}catch(e){}
+function drawSws(){$('sws').innerHTML=SWS.map((c,i)=>'<i data-i="'+i+'" style="background:'+c+'" title="'+c+'"></i>').join('')}
+function saveSws(){try{localStorage.setItem('lit_cols',JSON.stringify(SWS))}catch(e){}drawSws()}
+$('colsv').onclick=()=>{const c=$('col').value.toLowerCase();if(!SWS.includes(c)){SWS.push(c);if(SWS.length>14)SWS.shift();saveSws()}};
+$('sws').onclick=e=>{const i=e.target.closest('i');if(!i)return;const c=SWS[+i.dataset.i];$('col').value=c;$('col').oninput({target:{value:c}})};
+$('sws').oncontextmenu=e=>{const i=e.target.closest('i');if(!i)return;e.preventDefault();SWS.splice(+i.dataset.i,1);saveSws()};
+drawSws();
+// rectangle label: the field shows up while a rectangle is selected
+function updLbl(){const i=$('lbl'),on=!!sel&&selN==='litRect';i.style.display=on?'':'none';if(on){const o=chart.getOverlayById(sel);i.value=(o&&o.extendData)||''}}
+$('lbl').oninput=e=>{if(sel&&selN==='litRect'){chart.overrideOverlay({id:sel,extendData:e.target.value});saveSoon();dirty=1}};
+$('lbl').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur()};
+// chartshot: composites every canvas of the chart area and stamps symbol + backtest day on it
+async function shot(){if(!pair||!N){st('Nothing to capture yet');return}
+ const wrap=$('wrap'),r=wrap.getBoundingClientRect(),d=window.devicePixelRatio||1,cv=document.createElement('canvas');cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
+ const c=cv.getContext('2d'),P=PAL[theme];c.fillStyle=P.bg;c.fillRect(0,0,cv.width,cv.height);
+ for(const el of wrap.querySelectorAll('canvas')){const b=el.getBoundingClientRect();if(!b.width||!b.height)continue;try{c.drawImage(el,(b.left-r.left)*d,(b.top-r.top)*d,b.width*d,b.height*d)}catch(e){}}
+ const t=m1[cur*5]*1000,F=(l,o)=>new Intl.DateTimeFormat(l,Object.assign({timeZone:'Europe/Berlin'},o)).format(t),
+  sym=pair.toUpperCase(),day=F('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}),hm=F('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}),
+  txt=sym+'   \u00b7   '+day+'   \u00b7   '+tf+'   \u00b7   '+hm+' Berlin';
+ const fs=Math.round(15*d),pad=Math.round(8*d);c.font='700 '+fs+'px "Open Sans","Segoe UI",Arial,sans-serif';const w=c.measureText(txt).width;
+ const x0=Math.round(10*d),y0=cv.height-Math.round(10*d)-fs-pad*2;
+ c.fillStyle=theme==='dark'?'rgba(30,30,30,.85)':'rgba(255,255,255,.88)';c.fillRect(x0,y0,w+pad*2,fs+pad*2);
+ c.strokeStyle=P.tx;c.globalAlpha=.4;c.lineWidth=d;c.strokeRect(x0,y0,w+pad*2,fs+pad*2);c.globalAlpha=1;
+ c.fillStyle=theme==='dark'?'#eee':'#222';c.textBaseline='middle';c.fillText(txt,x0+pad,y0+pad+fs/2);
+ const blob=await new Promise(res=>cv.toBlob(res,'image/png'));if(!blob){st('Could not create the image');return}
+ const ymd=F('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}),name=sym+'_'+ymd+'_'+hm.replace(':','')+'_'+tf+'.png';
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ let copied=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}catch(e){}
+ st('Chartshot saved: '+name+(copied?' (also copied to clipboard)':''))}
+$('shot').onclick=shot;
 $('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
 // ---------- pick a candle to backtest from ----------
 let picking=false,pd=null,hov=null;
@@ -288,7 +321,7 @@ addEventListener('keydown',e=>{shiftDown=e.shiftKey;if(e.key==='Control'&&!ctrl)
  else if(e.shiftKey&&/^Digit[1-7]$/.test(e.code)){tf=TK[e.code.slice(5)];mark();apply()}
  else if(!e.shiftKey&&/^Digit[1-6]$/.test(e.code))tool(DT[e.code.slice(5)]);
  else if(TL[kl])tool(TL[kl]);
- else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;saveSoon()}}
+ else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;updLbl();saveSoon()}}
  else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
 addEventListener('keyup',e=>{shiftDown=e.shiftKey;if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;shiftDown=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}

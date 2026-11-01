@@ -1178,6 +1178,12 @@ V3tHZaGoZLFNt7D30PHK+U0phxAVbOXcTwn39358kdmp6QyFWnJCeCaWAkJjB6zDgWLVmBdv//kp7nCo
 </div>
 
 <script>
+// If anything throws while the page loads, show it instead of leaving a blank screen.
+(function(){function show(m){var d=document.getElementById('bootErr');if(!d){d=document.createElement('pre');d.id='bootErr';d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;max-height:40vh;overflow:auto;margin:0;padding:12px;background:#2a0d12;color:#ffb4bd;border:1px solid #f23645;border-radius:8px;font:12px/1.4 monospace;white-space:pre-wrap';document.body&&document.body.appendChild(d)}if(d)d.textContent+=m+'\n'}
+window.addEventListener('error',function(e){show('Error: '+e.message+(e.lineno?' (line '+e.lineno+')':''))});
+window.addEventListener('unhandledrejection',function(e){show('Error: '+(e.reason&&e.reason.message||e.reason))})})();
+</script>
+<script>
 (() => {
   const CHECKLIST_QUESTIONS = [
     "Has Asia Session Ended?",
@@ -1334,7 +1340,6 @@ V3tHZaGoZLFNt7D30PHK+U0phxAVbOXcTwn39358kdmp6QyFWnJCeCaWAkJjB6zDgWLVmBdv//kp7nCo
   }
 
   installLocalStorageShim();
-  startApp();
 
   const $ = (sel, root=document) => root.querySelector(sel);
   const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
@@ -3281,6 +3286,9 @@ function renderPriceImages(){
       showToast("Import failed — invalid file");
     }
   });
+
+  // Start only after every declaration above (state, appRoot, ...) exists. Starting earlier crashed the page.
+  startApp();
 
 })();
 </script>
