@@ -16,6 +16,8 @@ button.on{outline:2px solid #64ba68}.sp{width:10px}
 #ind .row{display:flex;gap:6px;align-items:center;cursor:pointer;padding:1px 5px;border-radius:4px;user-select:none}
 #ind .row:hover{background:var(--bt)}#ind .ic{opacity:.5}#ind .row:hover .ic{opacity:1}#ind .off span{opacity:.4;text-decoration:line-through}
 #ind .chev{padding:0 7px;line-height:16px;margin-top:2px;background:var(--bg);opacity:.85}
+#dd{position:relative}#ddm{display:none;position:absolute;top:100%;left:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:210px}
+#ddm.open{display:block}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
 input[type=color]{padding:0;width:30px;height:24px}
 </style></head><body>
 <div id="bar">
@@ -24,12 +26,17 @@ input[type=color]{padding:0;width:30px;height:24px}
  <button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
  <select id="sp"><option value="1">1m/s</option><option value="5" selected>5m/s</option><option value="15">15m/s</option><option value="60">1h/s</option><option value="240">4h/s</option></select>
  <span class="sp"></span>
- <button data-t="segment">Trendline</button><button data-t="litRect">Rectangle</button><button data-t="litCircle">Circle</button><button data-t="litPoly" title="Click points, double-click to finish">Polyline</button><button data-t="plainText">Text</button>
- <button data-t="verticalStraightLine">Time</button><button data-t="horizontalStraightLine">Price</button><button data-t="litRR">R:R</button><button data-t="litUp">▲</button><button data-t="litDown">▼</button><button data-t="litUsd">$</button><input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="clr">Clear</button><button id="hp" title="Shortcuts">?</button>
+ <span id="dd"><button id="ddb">Draw ▾</button><div id="ddm">
+<button data-t="segment">Trendline<i>T &middot; 1</i></button><button data-t="litRect">Rectangle<i>R &middot; 2</i></button><button data-t="litRR">Risk / Reward<i>Y &middot; 3</i></button>
+<button data-t="plainText">Text<i>X &middot; 4</i></button><button data-t="litPoly">Polyline<i>P &middot; 5</i></button><button data-t="litCircle">Circle<i>C &middot; 6</i></button>
+<button data-t="verticalStraightLine">Time marker<i>V</i></button><button data-t="horizontalStraightLine">Price line<i>H</i></button>
+<button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button>
+<button id="clr">Clear all drawings</button></div></span>
+ <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
  <button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>1-7 timeframes (1M 5M 15M 1H 4H D W)<br>T trendline &middot; R rectangle &middot; C circle &middot; P polyline &middot; X text<br>V time marker &middot; H price line &middot; Y risk/reward &middot; U arrow up &middot; D arrow down &middot; S dollar<br>Delete removes the selected drawing<br>Hold Ctrl while drawing: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing copies it<br>Double-click the chart: hide/show Entry Helper<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing<br>Hold Ctrl while drawing: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing copies it<br>Double-click the chart: hide/show Entry Helper<br>L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -175,29 +182,32 @@ reg('litRR',4,({coordinates:c,overlay})=>{if(c.length<2)return[];const P=overlay
  zone=(y,col)=>({type:'polygon',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE},{x:x1,y},{x:x0,y}]},styles:{style:'fill',color:col}});
  return[zone(yT,'rgba(8,153,129,0.28)'),zone(yS,'rgba(242,54,69,0.28)'),{type:'line',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE}]},styles:{color:'#888',size:1}},
   tx('Target '+pip(T-E)+' pips   R:R '+rr,(yE+yT)/2,'#089981'),tx('Stop '+pip(S-E)+' pips',(yE+yS)/2,'#f23645')]},{performEventMoveForDrawing:al,performEventPressedMove:al});
-let sel=null,selN='',ctrl=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0;
+let sel=null,selN='',ctrl=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0;const REG={};
 const OS=c=>({line:{color:c,size:1},polygon:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},circle:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},
  point:{color:c,borderColor:c,borderSize:0,radius:3,activeColor:c,activeBorderColor:c,activeBorderSize:0,activeRadius:3.5},
  text:{color:c,backgroundColor:'transparent',borderColor:'transparent',borderSize:0,size:14}});
 const G=c=>{const o=OS(c);o.text.size=22;return o},GD={litUp:'#089981',litDown:'#f23645',litUsd:'#e0a800'},SF=(n,c)=>GD[n]?G(c):OS(c);
 const saveSoon=()=>{clearTimeout(svT);svT=setTimeout(saveDraw,300)};
-function saveDraw(){if(!pair)return;try{localStorage.setItem('lit_draw_'+pair,JSON.stringify(chart.getOverlays().filter(o=>!o.isDrawing()).map(o=>({name:o.name,points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:o.styles,extendData:o.extendData}))))}catch(e){}}
+function saveDraw(){if(!pair)return;try{const out=[];for(const id of Object.keys(REG)){const o=REG[id];if(!chart.getOverlayById(id)){delete REG[id];continue}if(o.isDrawing())continue;
+ out.push({name:o.name,points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:o.styles,extendData:o.extendData})}
+ localStorage.setItem('lit_draw_'+pair,JSON.stringify(out))}catch(e){st('Could not save drawings: '+e.message)}}
 function restoreDraw(){try{for(const d of JSON.parse(localStorage.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}}
 function ovl(o){const fresh=!o.points;o.styles=o.styles||SF(o.name,dcol);if(fresh)o.mode=ctrl?'strong_magnet':'normal';
  o.onRightClick=()=>true;
  o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;return true};
  o.onClick=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
  o.onPressedMoveStart=e=>{if(ctrl&&Date.now()-lastDraw>600)dup(e.overlay);return true};
- o.onDrawEnd=()=>{drawing=null;lastDraw=Date.now();saveSoon();return true};o.onPressedMoveEnd=()=>{saveSoon();return true};o.onRemoved=()=>{saveSoon();return true};
- const id=chart.createOverlay(o);
+ o.onDrawEnd=()=>{drawing=null;lastDraw=Date.now();saveSoon();return true};o.onPressedMoveEnd=()=>{saveSoon();return true};o.onRemoved=e=>{delete REG[e.overlay.id];saveSoon();return true};
+ const id=chart.createOverlay(o),ins=id?chart.getOverlayById(id):null;if(ins)REG[id]=ins;
  // a fast second click is read by the library as a double-click, which cancels the line: treat it as a normal click instead
- if(id&&fresh){drawing=id;try{const ins=chart.getOverlays({id})[0];if(ins&&o.name!=='litPoly')ins.forceComplete=function(){this.nextStep()}}catch(e){}}
- if(id&&!fresh)saveSoon();return id}
+ if(ins&&fresh){drawing=id;if(o.name!=='litPoly')ins.forceComplete=function(){this.nextStep()}}
+ if(ins&&!fresh)saveSoon();return id}
 function dup(v){ovl({name:v.name,points:v.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:v.extendData,lock:false})}
-function magnet(){if(!drawing)return;try{const ins=chart.getOverlays({id:drawing})[0];if(ins)ins.mode=ctrl?'strong_magnet':'normal'}catch(e){}}
+function magnet(){if(!drawing)return;const ins=chart.getOverlayById(drawing);if(ins)ins.mode=ctrl?'strong_magnet':'normal'}
 function tool(n){const o={name:n};if(n==='plainText'){const t=prompt('Text:');if(!t)return;o.extendData=t}
  if(GD[n])o.styles=G(GD[n]);if(!ovl(o))st('Tool "'+n+'" is not available.')}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
+$('ddb').onclick=e=>{e.stopPropagation();$('ddm').classList.toggle('open')};addEventListener('click',()=>$('ddm').classList.remove('open'));
 $('col').oninput=e=>{dcol=e.target.value;if(sel&&selN!=='litRR'){chart.overrideOverlay({id:sel,styles:SF(selN,dcol)});saveSoon()}};
 $('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
 // ---------- indicator list ----------
@@ -207,11 +217,16 @@ function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row
 function toggleVis(k){VIS[k]=VIS[k]?0:1;if(k==='eh'){if(VIS.eh){chart.createIndicator('EH',false,{id:'eh_pane',height:130});setEH()}else chart.removeIndicator('eh_pane','EH')}drawInd();dirty=1}
 $('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}const k=e.target.closest('[data-k]');if(k)toggleVis(k.dataset.k)};drawInd();
 // ---------- keyboard ----------
-const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',d:'litDown',s:'litUsd'};
+const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',w:'litUp',d:'litDown',s:'litDown',q:'litUsd','$':'litUsd'},DT={'1':'segment','2':'litRect','3':'litRR','4':'plainText','5':'litPoly','6':'litCircle'};
+function numpad(c){const sp=$('sp'),v=d=>{sp.selectedIndex=Math.max(0,Math.min(sp.options.length-1,sp.selectedIndex+d));st('Replay speed: '+sp.options[sp.selectedIndex].text)};
+ if(c==='Numpad6')nextBar();else if(c==='Numpad5'){if(!timer)play()}else if(c==='Numpad4')stop();else if(c==='Numpad8')v(1);else if(c==='Numpad2')v(-1)}
 const hp=()=>$('help').style.display=$('help').style.display==='block'?'none':'block';$('hp').onclick=hp;
 addEventListener('keydown',e=>{if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}
- else if(TK[k]){tf=TK[k];mark();apply()}else if(TL[kl])tool(TL[kl]);
+ else if(e.code.startsWith('Numpad'))numpad(e.code);
+ else if(e.shiftKey&&/^Digit[1-7]$/.test(e.code)){tf=TK[e.code.slice(5)];mark();apply()}
+ else if(!e.shiftKey&&/^Digit[1-6]$/.test(e.code))tool(DT[e.code.slice(5)]);
+ else if(TL[kl])tool(TL[kl]);
  else if(k==='Delete'||k==='Backspace'){if(sel){chart.removeOverlay({id:sel});sel=null;saveSoon()}}
  else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
 addEventListener('keyup',e=>{if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;magnet()});
