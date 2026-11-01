@@ -60,9 +60,29 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr'
 function fmtD(ms,time){const t=ms/1000,d=new Date((t+berOff(t))*1000);return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2)+(time?' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes()):'')}
 function fmtAx(ms,f){const t=ms/1000,d=new Date((t+berOff(t))*1000);if(f==='HH:mm')return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes());
  if(f==='YYYY-MM-DD')return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MN[d.getUTCMonth()];if(f==='YYYY-MM')return MN[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2);return String(d.getUTCFullYear())}
+// ---------- storage: the SERVER keeps everything (./logs/chart), so any device that opens this address sees the same drawings and settings ----------
+// Loaded once at start-up (synchronously, so the rest of the code can keep reading values directly); changes are written back right away.
+// If there is no server (page opened from a file / hosted elsewhere) it quietly falls back to the browser's own storage.
+const LS=(()=>{
+ const cache={},pend=new Set(),timers={};let srv=false;
+ const sync=(m,u,b)=>{try{const x=new XMLHttpRequest();x.open(m,u,false);x.send(b);return x}catch(e){return null}};
+ const url=k=>'/api/kv?ns=chart&key='+encodeURIComponent(k);
+ const r=sync('GET','/api/kv?ns=chart&all=1');
+ if(r&&r.status===200&&/json/.test(r.getResponseHeader('content-type')||'')){try{Object.assign(cache,JSON.parse(r.responseText));srv=true}catch(e){}}
+ if(srv){try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(!k||!/^lit_/.test(k))continue;
+   if(k in cache)localStorage.removeItem(k);                       // the server copy wins
+   else{const v=localStorage.getItem(k),x=sync('PUT',url(k),v);if(x&&x.status===200){cache[k]=v;localStorage.removeItem(k)}}}}catch(e){}}   // one-time move out of the browser
+ const send=k=>{pend.delete(k);const v=cache[k];fetch(url(k),v===undefined?{method:'DELETE'}:{method:'PUT',body:v,keepalive:v.length<60000}).catch(()=>{})};
+ const put=k=>{pend.add(k);clearTimeout(timers[k]);timers[k]=setTimeout(()=>send(k),250)};
+ addEventListener('pagehide',()=>{for(const k of [...pend])send(k)});
+ return{server:srv,
+  getItem:k=>srv?(k in cache?cache[k]:null):localStorage.getItem(k),
+  setItem:(k,v)=>{if(srv){cache[k]=String(v);put(k)}else localStorage.setItem(k,v)},
+  removeItem:k=>{if(srv){delete cache[k];put(k)}else localStorage.removeItem(k)},
+  keys:()=>srv?Object.keys(cache):Object.keys(localStorage)}})();
 const berC={},VIS={asia:1,err:1,lon:1,ny:1,tl:1,open:1,imb:1,eh:1,wm:1};
-let TOFF=0;try{const v=parseFloat(localStorage.getItem('lit_toff'));if(isFinite(v))TOFF=v}catch(e){}
-let WM={t:'Title',s:'Subtitle | Subtitle'};try{const j=JSON.parse(localStorage.getItem('lit_wm')||'null');if(j&&typeof j.t==='string'&&typeof j.s==='string')WM=j}catch(e){}
+let TOFF=0;try{const v=parseFloat(LS.getItem('lit_toff'));if(isFinite(v))TOFF=v}catch(e){}
+let WM={t:'Title',s:'Subtitle | Subtitle'};try{const j=JSON.parse(LS.getItem('lit_wm')||'null');if(j&&typeof j.t==='string'&&typeof j.s==='string')WM=j}catch(e){}
 function berOff(t){const y=new Date(t*1000).getUTCFullYear();let b=berC[y];
  if(!b)b=berC[y]=[Date.UTC(y,2,31-new Date(Date.UTC(y,2,31)).getUTCDay(),1)/1000,Date.UTC(y,9,31-new Date(Date.UTC(y,9,31)).getUTCDay(),1)/1000];
  return(t>=b[0]&&t<b[1])?7200:3600}
@@ -216,7 +236,7 @@ const G=c=>{const o=OS(c);o.text.size=22;return o},GD={litUp:'#089981',litDown:'
 const saveSoon=()=>{if(restoring||dragging)return;clearTimeout(svT);svT=setTimeout(()=>saveDraw(),300)};
 function serial(){const out=[];for(const id of Object.keys(REG)){const o=REG[id];if(!chart.getOverlayById(id)){delete REG[id];continue}if(o.isDrawing())continue;
  out.push({name:o.name,points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})),styles:o.styles,extendData:o.extendData})}return JSON.stringify(out)}
-function saveDraw(noHist){if(!pair)return;try{const j=serial();localStorage.setItem('lit_draw_'+pair,j);
+function saveDraw(noHist){if(!pair)return;try{const j=serial();LS.setItem('lit_draw_'+pair,j);
  if(!noHist&&j!==hist[hi]){hist.length=hi+1;hist.push(j);if(hist.length>300)hist.shift();hi=hist.length-1}histUI()}catch(e){st('Could not save drawings: '+e.message)}}
 function histReset(){hist=[];hi=-1;try{hist.push(serial());hi=0}catch(e){}histUI()}
 function histUI(){$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1}
@@ -225,7 +245,7 @@ function applyHist(){restoring=true;try{sel=null;drawing=null;chart.removeOverla
 function undo(){clearTimeout(svT);if(drawing){const id=drawing;drawing=null;try{chart.removeOverlay({id})}catch(e){}delete REG[id];return}
  if(!dragging)saveDraw();if(hi>0){hi--;applyHist();st('Undo')}}
 function redo(){clearTimeout(svT);if(drawing)return;if(!dragging)saveDraw();if(hi<hist.length-1){hi++;applyHist();st('Redo')}}
-function restoreDraw(){restoring=true;try{for(const d of JSON.parse(localStorage.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}restoring=false;histReset()}
+function restoreDraw(){restoring=true;try{for(const d of JSON.parse(LS.getItem('lit_draw_'+pair)||'[]'))ovl(d)}catch(e){}restoring=false;histReset()}
 function ovl(o){const fresh=!o.points;o.styles=o.styles||SF(o.name,dcol);o.mode=ctrl?'strong_magnet':'normal';
  o.onRightClick=()=>true;
  o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;updLbl();return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;updLbl();return true};
@@ -244,9 +264,9 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t)
 $('ddb').onclick=e=>{e.stopPropagation();$('ddm').classList.toggle('open')};addEventListener('click',()=>$('ddm').classList.remove('open'));
 $('col').oninput=e=>{dcol=e.target.value;if(sel&&selN!=='litRR'){chart.overrideOverlay({id:sel,styles:SF(selN,dcol)});saveSoon()}};
 // saved colours (shared by every drawing tool, incl. rectangles)
-let SWS=[];try{SWS=JSON.parse(localStorage.getItem('lit_cols')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c))}catch(e){}
+let SWS=[];try{SWS=JSON.parse(LS.getItem('lit_cols')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c))}catch(e){}
 function drawSws(){$('sws').innerHTML=SWS.map((c,i)=>'<i data-i="'+i+'" style="background:'+c+'" title="'+c+'"></i>').join('')}
-function saveSws(){try{localStorage.setItem('lit_cols',JSON.stringify(SWS))}catch(e){}drawSws()}
+function saveSws(){try{LS.setItem('lit_cols',JSON.stringify(SWS))}catch(e){}drawSws()}
 $('colsv').onclick=()=>{const c=$('col').value.toLowerCase();if(!SWS.includes(c)){SWS.push(c);if(SWS.length>14)SWS.shift();saveSws()}};
 $('sws').onclick=e=>{const i=e.target.closest('i');if(!i)return;const c=SWS[+i.dataset.i];$('col').value=c;$('col').oninput({target:{value:c}})};
 $('sws').oncontextmenu=e=>{const i=e.target.closest('i');if(!i)return;e.preventDefault();SWS.splice(+i.dataset.i,1);saveSws()};
@@ -293,9 +313,9 @@ $('rrj').onclick=async()=>{const o=sel&&selN==='litRR'&&chart.getOverlayById(sel
  LINK.postMessage({t:'rr',entry:f(E),stop:f(S),tp:f(T)})};
 // ---------- backup: everything the app keeps in this browser (drawings, saved colours, watermark, timing offset) ----------
 async function logPost(name,data){try{const r=await fetch('/api/log?name='+encodeURIComponent(name),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data,null,2)});if(!r.ok)return null;const j=await r.json();return j.path||null}catch(e){return null}}
-function backupData(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('lit_'))d[k]=localStorage.getItem(k)}return{app:'lit-backtester',version:1,savedAt:new Date().toISOString(),data:d}}
+function backupData(){const d={};for(const k of LS.keys())if(k.startsWith('lit_'))d[k]=LS.getItem(k);return{app:'lit-backtester',version:1,savedAt:new Date().toISOString(),data:d}}
 function applyBackup(j){if(!j||j.app!=='lit-backtester'||typeof j.data!=='object'){st('That file is not a LIT backtester backup');return}
- let n=0;for(const[k,v]of Object.entries(j.data))if(/^lit_[\w-]+$/.test(k)&&typeof v==='string'){try{localStorage.setItem(k,v);n++}catch(e){}}
+ let n=0;for(const[k,v]of Object.entries(j.data))if(/^lit_[\w-]+$/.test(k)&&typeof v==='string'){try{LS.setItem(k,v);n++}catch(e){}}
  st('Backup imported ('+n+' items) - reloading...');setTimeout(()=>location.reload(),700)}
 async function bkExport(){const b=backupData(),n=Object.keys(b.data).length,name='backtester-backup-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.json';
  const p=await logPost(name,b);if(p){st('Backup saved: '+p+' ('+n+' items)');return}
@@ -343,8 +363,8 @@ $('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}co
  toggleVis(key)};drawInd();
 function edClose(){edit=null;drawInd()}
 function edOpen(k){edit=k;drawInd();const stop=el=>el.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();edClose()}};
- if(k==='wm'){const a=$('wmT'),b=$('wmS');a.value=WM.t;b.value=WM.s;for(const el of[a,b]){el.oninput=()=>{WM={t:a.value,s:b.value};try{localStorage.setItem('lit_wm',JSON.stringify(WM))}catch(e){}dirty=1};stop(el)}a.focus();a.select()}
- else{const i=$('toffI');i.value=TOFF;i.oninput=()=>{const v=parseFloat(i.value);TOFF=isFinite(v)?v:0;try{localStorage.setItem('lit_toff',String(TOFF))}catch(e){}if(N){scan();dirty=1}};stop(i);i.focus();i.select()}}
+ if(k==='wm'){const a=$('wmT'),b=$('wmS');a.value=WM.t;b.value=WM.s;for(const el of[a,b]){el.oninput=()=>{WM={t:a.value,s:b.value};try{LS.setItem('lit_wm',JSON.stringify(WM))}catch(e){}dirty=1};stop(el)}a.focus();a.select()}
+ else{const i=$('toffI');i.value=TOFF;i.oninput=()=>{const v=parseFloat(i.value);TOFF=isFinite(v)?v:0;try{LS.setItem('lit_toff',String(TOFF))}catch(e){}if(N){scan();dirty=1}};stop(i);i.focus();i.select()}}
 // ---------- keyboard ----------
 const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',w:'litUp',d:'litDown',s:'litDown',q:'litUsd','$':'litUsd'},DT={'1':'segment','2':'litRect','3':'litRR','4':'plainText','5':'litPoly','6':'litCircle'};
 function numpad(c){const sp=$('sp'),v=d=>{sp.selectedIndex=Math.max(0,Math.min(sp.options.length-1,sp.selectedIndex+d));st('Replay speed: '+sp.options[sp.selectedIndex].text)};

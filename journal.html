@@ -1300,7 +1300,7 @@ window.addEventListener('unhandledrejection',function(e){show('Error: '+(e.reaso
       if(idbOk === null){ try{ await openDb(); idbOk = true; }catch(err){ console.warn("IndexedDB unavailable, using localStorage", err); idbOk = false; } }
       return idbOk;
     }
-    baseStorage = {
+    const localBase = {
       async get(key){
         if(!(await backend())) return lsStore.get(key);
         const v = await run("readonly", st => st.get(key));
@@ -1321,6 +1321,91 @@ window.addEventListener('unhandledrejection',function(e){show('Error: '+(e.reaso
         if(!(await backend())) return lsStore.list(prefix);
         const all = await run("readonly", st => st.getAllKeys());
         return { keys: all.filter(k => typeof k === "string" && k.startsWith(prefix)), prefix, shared: false };
+      }
+    };
+
+    // ---- server store: the real home of the data (./logs/journal next to the script), so every device sees the same journal ----
+    // Falls back to the browser store above when there is no server (e.g. the online version).
+    const WSP = "ws-backtest::";
+    const kv = key => "/api/kv?ns=journal&key=" + encodeURIComponent(key);
+    let srvMode = null, srvInit = null;
+    function srvAvailable(){
+      if(srvMode !== null) return Promise.resolve(srvMode);
+      if(!srvInit) srvInit = (async () => {
+        try{
+          const r = await fetch("/api/kv?ns=journal&list=1", { cache:"no-store" });
+          if(r.ok && (r.headers.get("content-type") || "").includes("json")){ await r.json(); srvMode = true; }
+        }catch(err){}
+        if(srvMode === null) srvMode = false;
+        else { try{ await moveBrowserDataToServer(); }catch(err){ console.warn("moving saved entries to the server failed", err); } }
+        return srvMode;
+      })();
+      return srvInit;
+    }
+    async function moveBrowserDataToServer(){
+      const have = new Set(await (await fetch("/api/kv?ns=journal&list=1", { cache:"no-store" })).json());
+      const items = [];
+      if("indexedDB" in window){
+        let ok = true; try{ await openDb(); }catch(err){ ok = false; }
+        if(ok){
+          const keys = await run("readonly", st => st.getAllKeys());
+          for(const k of keys){
+            if(typeof k !== "string" || !k.startsWith(WSP)) continue;
+            items.push({ short:k.slice(WSP.length), get:() => run("readonly", st => st.get(k)), remove:() => run("readwrite", st => st.delete(k)) });
+          }
+        }
+      }else{
+        for(let i=0;i<localStorage.length;i++){
+          const k = localStorage.key(i);
+          if(k && k.startsWith(LS_PREFIX + WSP)) items.push({ short:k.slice((LS_PREFIX + WSP).length), get:async () => localStorage.getItem(k), remove:async () => localStorage.removeItem(k) });
+        }
+      }
+      let moved = 0;
+      for(const it of items){
+        const value = await it.get();
+        if(typeof value !== "string") continue;
+        if(!have.has(it.short)){
+          const r = await fetch(kv(it.short), { method:"PUT", body:value });
+          if(r.ok){ await it.remove(); moved++; }
+        }else if(it.short === "entries-index"){            // both sides have an index: merge them, server entries win
+          try{
+            const srvList = JSON.parse(await (await fetch(kv(it.short), { cache:"no-store" })).text());
+            const mine = JSON.parse(value), ids = new Set(srvList.map(m => m.id));
+            const merged = srvList.concat(mine.filter(m => !ids.has(m.id)));
+            const r = await fetch(kv(it.short), { method:"PUT", body:JSON.stringify(merged) });
+            if(r.ok) await it.remove();
+          }catch(err){}
+        }
+      }
+      if(moved){ try{ showToast(`Moved ${moved} saved item${moved===1?"":"s"} from this browser into the logs folder`); }catch(err){} }
+    }
+    baseStorage = {
+      async get(key){
+        if(!key.startsWith(WSP) || !(await srvAvailable())) return localBase.get(key);
+        const r = await fetch(kv(key.slice(WSP.length)), { cache:"no-store" });
+        if(r.status === 404) return null;
+        if(!r.ok) throw new Error("server read failed (" + r.status + ")");
+        return { key, value: await r.text(), shared: false };
+      },
+      async set(key, value){
+        if(!key.startsWith(WSP) || !(await srvAvailable())) return localBase.set(key, value);
+        const r = await fetch(kv(key.slice(WSP.length)), { method:"PUT", body:value });
+        if(!r.ok) throw new Error("server write failed (" + r.status + ")");
+        return { key, value, shared: false };
+      },
+      async delete(key){
+        if(!key.startsWith(WSP) || !(await srvAvailable())) return localBase.delete(key);
+        const r = await fetch(kv(key.slice(WSP.length)), { method:"DELETE" });
+        if(!r.ok) throw new Error("server delete failed (" + r.status + ")");
+        const j = await r.json();
+        return { key, deleted: !!j.deleted, shared: false };
+      },
+      async list(prefix=""){
+        if(!prefix.startsWith(WSP) || !(await srvAvailable())) return localBase.list(prefix);
+        const r = await fetch("/api/kv?ns=journal&list=1", { cache:"no-store" });
+        if(!r.ok) throw new Error("server list failed (" + r.status + ")");
+        const keys = (await r.json()).map(k => WSP + k).filter(k => k.startsWith(prefix));
+        return { keys, prefix, shared: false };
       }
     };
   }
