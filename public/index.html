@@ -87,10 +87,14 @@ function advance(n){cur=Math.min(N-1,cur+n);const m=TFS[tf];let b;
 function updInfo(){const t=m1[cur*5];st(pair.toUpperCase()+'  '+fmtD(t*1000,true)+' Berlin   |   '+tf)}
 function nextBar(){const m=TFS[tf];if(m===1)return advance(1);const A=agg(m),j=lastIdx(A,cur);const e=A.E[j]>cur?A.E[j]:(j+1<A.F.length?A.E[j+1]:cur);advance(Math.max(1,e-cur))}
 // ---------- sessions (scan all 1M data once) ----------
-const DEF=[['asia',1020,60],['err',1020,1080],['lon',180,245],['ny',540,605]],MK=[120,270,390,660];
+// Session times below are written in New York minutes. SESS_CLOCK picks which clock they are applied on:
+//  'ber' = fixed Berlin clock (NY+6h): Asia is 23:00-07:00 Berlin ALL year, like the TradingView LIT Timings indicator.
+//  'ny'  = follows New York DST, so in the ~4 weeks/yr when US and EU DST differ, sessions shift 1h on the Berlin chart.
+const SESS_CLOCK='ber',SH=SESS_CLOCK==='ber'?360:0;
+const DEF=[['asia',1020,60],['err',1020,1080],['lon',180,245],['ny',540,605]].map(([n,a,b])=>[n,(a+SH)%1440,(b+SH)%1440]),MK=[120,270,390,660].map(m=>(m+SH)%1440);
 function inR(w,a,b){return a<b?(w>=a&&w<b):(w>=a||w<b)}
 function scan(){S={asia:[],err:[],lon:[],ny:[],mk:[[],[],[],[]],open:[]};const rec={},was={};let dk=-1e9;
- for(let i=0;i<N;i++){const t=m1[i*5],w=t+nyOff(t),wm=Math.floor(w/60)%1440,k=Math.floor((w-61200)/86400),h=m1[i*5+2],l=m1[i*5+3];
+ for(let i=0;i<N;i++){const t=m1[i*5],w=t+nyOff(t),wm=Math.floor((SESS_CLOCK==='ber'?t+berOff(t):w)/60)%1440,k=Math.floor((w-61200)/86400),h=m1[i*5+2],l=m1[i*5+3];
   if(k!==dk){dk=k;S.open.push({t,p:m1[i*5+1],i})}
   for(const[n,a,b]of DEF){const x=inR(wm,a,b);
    if(x){if(!was[n]){rec[n]={a:t,b:t,hi:h,lo:l,i0:i,i1:i};S[n].push(rec[n])}else{const r=rec[n];r.b=t;r.i1=i;if(h>r.hi)r.hi=h;if(l<r.lo)r.lo=l}}
