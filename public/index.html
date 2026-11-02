@@ -1,4 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>LIT Backtester</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14"><link rel="manifest" href="/lit.webmanifest"><link rel="icon" href="/icons/chart-192.png"><link rel="apple-touch-icon" href="/icons/chart-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LIT Backtester"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#fff;--fg:#111;--bd:#ddd;--bt:#f3f3f3}
 body.dark{--bg:#000;--fg:#ddd;--bd:#333;--bt:#161616}
@@ -30,6 +33,19 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 #bk{position:relative}#bkm{display:none;position:absolute;top:100%;right:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:290px;max-width:380px}#bkm.open{display:block}#bkm button{display:block;width:100%;text-align:left;margin:1px 0}#bkm small{display:block;opacity:.55;padding:3px 6px 1px;font-size:10px;text-transform:uppercase;letter-spacing:.5px}#bkm i{float:right;opacity:.5;font-style:normal;margin-left:14px}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
 input[type=color]{padding:0;width:30px;height:24px}
 #sws{display:inline-flex;gap:3px;align-items:center;margin:0 4px}#sws i{width:16px;height:16px;border-radius:3px;border:1px solid var(--bd);cursor:pointer;display:inline-block}#sws i:hover{outline:2px solid var(--fg);outline-offset:1px}#colsv{padding:0 7px}
+
+/* ---------- phone / touch ---------- */
+html,body{overscroll-behavior:none}body{height:100dvh}button,select,input{touch-action:manipulation}#chart{touch-action:none}
+#mb{position:absolute;left:8px;bottom:8px;width:auto;height:auto;z-index:9;gap:6px;display:none}#mb button{opacity:.94;box-shadow:0 1px 6px rgba(0,0,0,.35)}#mb button.on{outline:2px solid #f59e0b;background:#f59e0b33}
+@media (max-width:900px),(pointer:coarse){
+ #bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:6px;padding:6px 8px}#bar::-webkit-scrollbar{display:none}#bar>*{flex:none}
+ button,select,input,a.b{min-height:36px;padding:4px 11px;font-size:14px}#tfs button{min-width:42px}input[type=color]{width:42px;height:36px}#sws i{width:26px;height:26px}.sp{width:4px}
+ #ddm,#bkm{position:fixed;left:8px;right:8px;top:var(--bh,52px);max-height:62vh;overflow:auto;min-width:0;max-width:none}#ddm button,#bkm button{min-height:42px;font-size:15px}
+ #st{font-size:11px;height:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #fp button{width:40px;height:38px}#fp input[type=color]{width:38px;height:38px}#fp #ptxt{height:36px;width:130px;font-size:15px}
+ #hs .rh{width:26px;height:26px;margin:-13px 0 0 -13px}#snp::after{width:28px;height:28px;left:-14px;top:-14px}
+ #mb{display:flex}#help{left:8px;right:8px;top:8px}
+}
 </style></head><body>
 <div id="bar">
  <select id="pair"></select><span class="sp"></span><span id="tfs"></span><span class="sp"></span>
@@ -48,7 +64,7 @@ input[type=color]{padding:0;width:30px;height:24px}
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
  <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="snp" title="Ctrl snap point"></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="snp" title="Snap point"></div><div id="mb"><button id="mgb" title="Snap to candle highs/lows (like holding Ctrl)">Snap</button><button id="mfin" title="Finish a polyline">Finish</button><button id="mcan" title="Cancel the drawing in progress">Cancel</button><button id="mnb">+1 bar</button><button id="mpl">Play</button></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="pdup" title="Duplicate this drawing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -288,7 +304,7 @@ reg('segment',3,({coordinates:c,overlay,bounding})=>{if(c.length<2)return[];let 
   if(len>0){const L=((bounding&&(bounding.width+bounding.height))||4000)*3,sg=dx>=0?1:-1,rx=dx/len*sg,ry=dy/len*sg,lf=dx>=0?a:b,rt=dx>=0?b:a;     // rx,ry = unit vector pointing left -> right
    a=e.l?{x:lf.x-rx*L,y:lf.y-ry*L}:lf;b=e.r?{x:rt.x+rx*L,y:rt.y+ry*L}:rt}}
  return{type:'line',attrs:{coordinates:[a,b]}}},{needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,performEventMoveForDrawing:segHook,performEventPressedMove:segHook});
-let altDown=false,altBase=null,cutMode=false,allSel=false;const noSnap=new Set();
+let altDown=false,altBase=null,cutMode=false,allSel=false,snapLock=false;const noSnap=new Set();
 let sel=null,selN='',ctrl=false,shiftDown=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0,dragging=false,restoring=false,hist=[],hi=-1;const REG={};
 const OS=c=>({line:{color:c,size:1},polygon:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},circle:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},
  point:{color:c,borderColor:c,borderSize:0,radius:3,activeColor:c,activeBorderColor:c,activeBorderSize:0,activeRadius:3.5},
@@ -307,7 +323,7 @@ function undo(){clearTimeout(svT);if(drawing){const id=drawing;drawing=null;try{
  if(!dragging)saveDraw();if(hi>0){hi--;applyHist();st('Undo')}}
 function redo(){clearTimeout(svT);if(drawing)return;if(!dragging)saveDraw();if(hi<hist.length-1){hi++;applyHist();st('Redo')}}
 function restoreDraw(){restoring=true;try{for(const d of JSON.parse(LS.getItem('lit_draw_'+baseOf(pair))||'[]'))ovl(d)}catch(e){}restoring=false;histReset()}
-function ovl(o){const fresh=!o.points;if(o.points)o.points=o.points.map(normPt);o.styles=o.styles||SF(o.name,dcol);o.mode=o.mode||(ctrl?'strong_magnet':'normal');
+function ovl(o){const fresh=!o.points;if(o.points)o.points=o.points.map(normPt);o.styles=o.styles||SF(o.name,dcol);o.mode=o.mode||(snapOn()?'strong_magnet':'normal');
  o.onRightClick=()=>true;
  o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;allSel=false;updLbl();return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;updLbl();return true};
  o.onClick=e=>{if(ctrl&&dupOk())dup(e.overlay);return true};
@@ -324,9 +340,9 @@ function ovl(o){const fresh=!o.points;if(o.points)o.points=o.points.map(normPt);
  if(ins&&fresh){sel=null;updLbl();drawing=id;if(o.name!=='litPoly')ins.forceComplete=function(){this.nextStep()}}
  if(ins&&!fresh){if(ins.isDrawing())ins.currentStep=-1;saveSoon()}return id}
 let lastDup=0;const dupOk=()=>!drawing&&Date.now()-lastDraw>600&&Date.now()-lastDup>600;   // Ctrl+click copies a shape, but never while drawing a new one and never twice for one click
-function dup(v){lastDup=Date.now();const ed=v.extendData&&typeof v.extendData==='object'?JSON.parse(JSON.stringify(v.extendData)):v.extendData;
- ovl({name:v.name,points:v.points.map(normPt),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:ed,lock:false,mode:'normal'})}
-function magnet(){if(!ctrl)$('snp').style.display='none';else if(lastMouse)showSnap(lastMouse.x,lastMouse.y);const m=ctrl?'strong_magnet':'normal';for(const id of Object.keys(REG)){if(noSnap.has(id))continue;const ins=chart.getOverlayById(id);if(ins)ins.mode=m}}
+function dup(v,shift){lastDup=Date.now();const ed=v.extendData&&typeof v.extendData==='object'?JSON.parse(JSON.stringify(v.extendData)):v.extendData;
+ return ovl({name:v.name,points:v.points.map(normPt).map(p=>shift&&p.timestamp?{...p,timestamp:p.timestamp+shift}:p),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:ed,lock:false,mode:'normal'})}
+function magnet(){if(!snapOn())$('snp').style.display='none';else if(lastMouse)showSnap(lastMouse.x,lastMouse.y);const m=snapOn()?'strong_magnet':'normal';for(const id of Object.keys(REG)){if(noSnap.has(id))continue;const ins=chart.getOverlayById(id);if(ins)ins.mode=m}}
 function tool(n){const o={name:n};if(n==='plainText'){const t=prompt('Text:');if(!t)return;o.extendData=t}
  if(GD[n])o.styles=G(GD[n]);if(!ovl(o))st('Tool "'+n+'" is not available.')}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
@@ -341,11 +357,11 @@ $('sws').onclick=e=>{const i=e.target.closest('i');if(!i)return;const c=SWS[+i.d
 $('sws').oncontextmenu=e=>{const i=e.target.closest('i');if(!i)return;e.preventDefault();SWS.splice(+i.dataset.i,1);saveSws()};
 drawSws();
 // ---------- Ctrl snap marker: shows exactly where the next point will snap ----------
-let lastMouse=null;
+let lastMouse=null;const snapOn=()=>ctrl||snapLock;     // Ctrl held, or the on-screen Snap button switched on
 function snapTarget(x,y){const L=chart.getDataList();if(!L.length)return null;const i=Math.max(0,Math.min(L.length-1,Math.round(fIdx(x)))),k=L[i],c=chart.convertFromPixel([{x,y}],{paneId:PN})[0];if(!k||!c)return null;
  let best=null,bd=1e18;for(const f of['open','high','low','close']){const d=Math.abs(k[f]-c.value);if(d<bd){bd=d;best=k[f]}}
  const p=chart.convertToPixel([{timestamp:idxToTag(i),value:best}],{paneId:PN})[0];return p&&isFinite(p.x)&&isFinite(p.y)?{x:p.x,y:p.y,v:best}:null}
-function showSnap(x,y){const m=$('snp');if(!ctrl||!(drawing||dragging||hdrag)){m.style.display='none';return}const t=snapTarget(x,y);if(!t){m.style.display='none';return}
+function showSnap(x,y){const m=$('snp');if(!snapOn()||!(drawing||dragging||hdrag)){m.style.display='none';return}const t=snapTarget(x,y);if(!t){m.style.display='none';return}
  const Z=chart.getSize(PN,'main')||{left:0,top:0};m.style.display='block';m.style.left=(t.x+Z.left)+'px';m.style.top=(t.y+Z.top)+'px'}
 $('chart').addEventListener('mousemove',e=>{const r=$('chart').getBoundingClientRect();lastMouse={x:e.clientX-r.left,y:e.clientY-r.top};showSnap(lastMouse.x,lastMouse.y)},true);
 // ---------- floating panel (trendline / rectangle / text) ----------
@@ -381,14 +397,23 @@ $('hs').addEventListener('pointerdown',e=>{const h=e.target.dataset&&e.target.da
  const q=px2(o.points),P=o.points.map(normPt),ix=q[0].x<=q[1].x?0:1,iy=q[0].y<=q[1].y?0:1;      // which stored point holds the left / top side
  hdrag={h,id:sel,x1:q[ix].x,x2:q[1-ix].x,y1:q[iy].y,y2:q[1-iy].y,t1:P[ix].timestamp,t2:P[1-ix].timestamp,v1:P[iy].value,v2:P[1-iy].value};dragging=true});
 // Ctrl = magnet: a moved side snaps to the candle under the mouse (time -> candle centre, price -> its nearest open/high/low/close). Untouched sides keep their exact values.
-$('hs').addEventListener('pointermove',e=>{const d=hdrag;if(!d)return;const r=$('chart').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=d.h,snap=ctrl||e.ctrlKey,L=chart.getDataList();
- const mv={x1:h.includes('w'),x2:h.includes('e'),y1:h.includes('n'),y2:h.includes('s')};
+$('hs').addEventListener('pointermove',e=>{const d=hdrag;if(!d)return;const r=$('chart').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=d.h,snap=snapOn()||e.ctrlKey,L=chart.getDataList();
+ const mv={x1:h.includes('w'),x2:h.includes('e'),y1:h.includes('n'),y2:h.includes('s')},edgeY=(h==='n'||h==='s');
  if(mv.x1)d.x1=x;if(mv.x2)d.x2=x;if(mv.y1)d.y1=y;if(mv.y2)d.y2=y;
- const bar=X=>L[Math.max(0,Math.min(L.length-1,Math.round(fIdx(X))))];
- const T=(X,m,old)=>{if(!m)return old;let i=fIdx(X);if(snap&&L.length)i=Math.max(0,Math.min(L.length-1,Math.round(i)));return idxToTag(i)};
- const V=(Y,X,m,old)=>{if(!m)return old;let v=chart.convertFromPixel([{x:X,y:Y}],{paneId:PN})[0].value;
-  if(snap&&L.length){const k=bar(X);if(k){let bd=1e18;for(const f of['open','high','low','close']){const dd=Math.abs(k[f]-v);if(dd<bd){bd=dd;v=k[f]}}}}return v};
- lastMouse={x,y};showSnap(x,y);const t1=T(d.x1,mv.x1,d.t1),t2=T(d.x2,mv.x2,d.t2),v1=V(d.y1,d.x1,mv.y1,d.v1),v2=V(d.y2,d.x2,mv.y2,d.v2);
+ const OHLC=['open','high','low','close'],ci=i=>Math.max(0,Math.min(L.length-1,i)),pxv=(X,Y)=>chart.convertFromPixel([{x:X,y:Y}],{paneId:PN})[0].value;
+ const nearest=(k,v)=>{let best=v,bd=1e18;for(const f of OHLC){const dd=Math.abs(k[f]-v);if(dd<bd){bd=dd;best=k[f]}}return best};
+ let ring=null;                                                                          // where the orange ring should sit while snapping
+ const T=(X,m,old)=>{if(!m)return old;let i=fIdx(X);if(snap&&L.length)i=ci(Math.round(i));return idxToTag(i)};
+ const V=(Y,m,old)=>{if(!m)return old;const v=pxv(x,Y);if(!snap||!L.length)return v;
+  if(edgeY){                                                                             // top/bottom edge: nearest candle level among the candles the rectangle spans (sideways drift of the mouse does not matter)
+   const i1=ci(Math.round(fIdx(Math.min(d.x1,d.x2)))),i2=ci(Math.round(fIdx(Math.max(d.x1,d.x2)))),from=i1,to=Math.min(i2,i1+4000);let best=v,bd=1e18,bi=i1;
+   for(let i=from;i<=to;i++){const k=L[i];if(!k)continue;for(const f of OHLC){const dd=Math.abs(k[f]-v);if(dd<bd){bd=dd;best=k[f];bi=i}}}
+   ring={i:bi,v:best};return best}
+  const k=L[ci(Math.round(fIdx(x)))];return k?nearest(k,v):v};                           // corner: the candle under the mouse (same as the ring)
+ const t1=T(d.x1,mv.x1,d.t1),t2=T(d.x2,mv.x2,d.t2),v1=V(d.y1,mv.y1,d.v1),v2=V(d.y2,mv.y2,d.v2);
+ lastMouse={x,y};
+ if(ring){const p=chart.convertToPixel([{timestamp:idxToTag(ring.i),value:ring.v}],{paneId:PN})[0],Z=chart.getSize(PN,'main')||{left:0,top:0},m=$('snp');if(p&&isFinite(p.x)){m.style.display='block';m.style.left=(p.x+Z.left)+'px';m.style.top=(p.y+Z.top)+'px'}}
+ else showSnap(x,y);
  ovr({id:d.id,points:[{timestamp:t1,value:v1},{timestamp:t2,value:v2}]});dirty=1});
 const endHd=()=>{if(!hdrag)return;hdrag=null;dragging=false;$('snp').style.display='none';saveSoon()};$('hs').addEventListener('pointerup',endHd);$('hs').addEventListener('pointercancel',endHd);
 // cut: click the scissors, then click on the chart where the line should end
@@ -406,11 +431,26 @@ $('chart').addEventListener('click',e=>{if(Date.now()-cutSwallow<500){e.preventD
 function selectAll(){const n=Object.keys(REG).length;if(!n){st('No drawings');return}allSel=true;sel=null;updLbl();st(n+' drawing'+(n>1?'s':'')+' selected - press Delete to remove them all (Esc cancels)')}
 function deleteAll(){const n=Object.keys(REG).length;chart.removeOverlay();for(const k of Object.keys(REG))delete REG[k];sel=null;allSel=false;updLbl();saveSoon();st('Deleted '+n+' drawing'+(n===1?'':'s')+' (Ctrl+Z brings them back)')}
 $('delall').onclick=()=>{const n=Object.keys(REG).length;if(!n){st('No drawings');return}if(confirm('Delete all '+n+' drawings?\n(Ctrl+Z brings them back)'))deleteAll()};
-// polyline: right-click finishes it
-$('chart').addEventListener('contextmenu',e=>{const os=chart.getChartStore().getOverlayStore(),info=os.getProgressInstanceInfo();if(!info)return;const a=info.instance;if(a.name!=='litPoly'||!a.isDrawing())return;
- e.preventDefault();e.stopPropagation();a.points.length=Math.min(a.points.length,Math.max(0,a.currentStep-1));   // drop the point that follows the mouse
+// polyline: right-click (or the Finish button on a phone) finishes it
+function finishPoly(){const os=chart.getChartStore().getOverlayStore(),info=os.getProgressInstanceInfo();if(!info)return false;const a=info.instance;if(a.name!=='litPoly'||!a.isDrawing())return false;
+ a.points.length=Math.min(a.points.length,Math.max(0,a.currentStep-1));   // drop the point that follows the mouse
  const id=a.id,few=a.points.length<2;a.forceComplete();os.progressInstanceComplete();drawing=null;lastDraw=Date.now();
- if(few){try{chart.removeOverlay({id})}catch(x){}}else{setTimeout(()=>fixOv(id),0)}saveSoon();dirty=1},true);
+ if(few){try{chart.removeOverlay({id})}catch(x){}}else{setTimeout(()=>fixOv(id),0)}saveSoon();dirty=1;return true}
+$('chart').addEventListener('contextmenu',e=>{if(finishPoly()){e.preventDefault();e.stopPropagation()}},true);
+// cancel whatever is in progress (a drawing, a cut, a select-all)
+function cancelDraw(){let did=false;if(cutMode){endCut();did=true}if(allSel){allSel=false;did=true}
+ const info=chart.getChartStore().getOverlayStore().getProgressInstanceInfo();
+ if(info){const id=info.instance.id;try{chart.removeOverlay({id})}catch(e){}delete REG[id];drawing=null;$('snp').style.display='none';did=true}
+ else if(!did&&sel){sel=null;updLbl()}
+ st(did?'Cancelled':'')}
+// ---------- on-screen buttons (phone / tablet) ----------
+$('mgb').onclick=()=>{snapLock=!snapLock;$('mgb').classList.toggle('on',snapLock);magnet();st(snapLock?'Snap ON: points jump to the nearest candle high / low / open / close':'Snap off')};
+$('mfin').onclick=()=>{if(!finishPoly())st('Finish: nothing to finish (it ends a polyline)')};
+$('mcan').onclick=cancelDraw;
+$('mnb').onclick=()=>$('b1').click();$('mpl').onclick=()=>$('pl').click();
+new MutationObserver(()=>{$('mpl').textContent=$('pl').textContent}).observe($('pl'),{childList:true,characterData:true,subtree:true});
+$('pdup').onclick=()=>{const o=curOv();if(!o)return;const id=dup(o,wMs()*2);if(id){sel=id;selN=o.name;updLbl()}};     // copy appears 2 candles to the right, already selected
+const fitBar=()=>document.documentElement.style.setProperty('--bh',$('bar').offsetHeight+'px');addEventListener('resize',fitBar);fitBar();
 // chartshot: composites every canvas of the chart area and stamps symbol + backtest day on it
 async function shot(){if(!pair||!N){st('Nothing to capture yet');return}
  const wrap=$('wrap'),r=wrap.getBoundingClientRect(),d=window.devicePixelRatio||1,cv=document.createElement('canvas');cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
@@ -464,13 +504,19 @@ function applyBackup(j){if(!j||j.app!=='lit-backtester'||typeof j.data!=='object
 async function bkExport(){const b=backupData(),n=Object.keys(b.data).length,name='backtester-backup-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.json';
  const p=await logPost(name,b);if(p){st('Backup saved: '+p+' ('+n+' items)');return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();st('Backup downloaded: '+name)}
+async function bkAuto(){let r;try{r=await (await fetch('/api/backups')).json()}catch(e){return''}
+ const f=x=>new Date(x.created).toLocaleString([],{dateStyle:'short',timeStyle:'short'}),mb=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+ return '<small>Automatic backups of everything you saved</small><button data-a="bknow">Back up now<i>last: '+(r.items[0]?f(r.items[0]):'none yet')+'</i></button>'+r.items.slice(0,6).map(x=>'<button data-a="rst" data-n="'+x.name+'">Restore '+f(x)+'<i>'+mb(x.bytes)+(x.reason==='auto'?'':' · '+x.reason)+'</i></button>').join('')+'<small style="text-transform:none">Stored in: '+r.dir+'</small>'}
 async function bkMenu(){const m=$('bkm');let list=[];try{list=(await (await fetch('/api/logs')).json()).filter(x=>/^backtester-backup/.test(x.name)).slice(0,6)}catch(e){}
- m.innerHTML='<button data-a="exp">Export backup now <i>to /logs</i></button><small>Import from /logs</small>'+(list.length?list.map(x=>'<button data-a="imp" data-n="'+x.name+'">'+x.name.replace(/^backtester-backup-|\.json$/g,'')+'<i>'+new Date(x.mtime).toLocaleString()+'</i></button>').join(''):'<small style="text-transform:none">no backups in /logs yet</small>')+'<button data-a="file">Import from a file...</button><input type="file" id="bkf" accept=".json" style="display:none">';
+ m.innerHTML='<button data-a="exp">Export backup now <i>to /logs</i></button><small>Import from /logs</small>'+(list.length?list.map(x=>'<button data-a="imp" data-n="'+x.name+'">'+x.name.replace(/^backtester-backup-|\.json$/g,'')+'<i>'+new Date(x.mtime).toLocaleString()+'</i></button>').join(''):'<small style="text-transform:none">no backups in /logs yet</small>')+'<button data-a="file">Import from a file...</button><input type="file" id="bkf" accept=".json" style="display:none">'+await bkAuto();
  m.classList.add('open');$('bkf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyBackup(JSON.parse(await f.text()))}catch(x){st('Could not read that file')}}}
 $('bkb').onclick=e=>{e.stopPropagation();$('bkm').classList.contains('open')?$('bkm').classList.remove('open'):bkMenu()};
 $('bkm').onclick=async e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(a==='exp'){$('bkm').classList.remove('open');bkExport()}
  else if(a==='file')$('bkf').click()
+ else if(a==='bknow'){$('bkm').classList.remove('open');try{const j=await (await fetch('/api/backup/now',{method:'POST'})).json();st(j.ok?'Backup saved: '+j.snapshot:'Backup failed')}catch(x){st('Backup failed')}}
+ else if(a==='rst'){$('bkm').classList.remove('open');if(!confirm('Restore everything you saved (journal, drawings, settings) to the state of this backup?\n\nThe current state is backed up first, so you can undo this.'))return;
+  try{const j=await (await fetch('/api/backup/restore?name='+encodeURIComponent(b.dataset.n),{method:'POST'})).json();if(j.ok){st('Restored - reloading...');setTimeout(()=>location.reload(),600)}else st('Restore failed: '+(j.error||''))}catch(x){st('Restore failed')}}
  else if(a==='imp'){$('bkm').classList.remove('open');try{applyBackup(await (await fetch('/logs/'+b.dataset.n)).json())}catch(x){st('Could not read that backup')}}};
 document.addEventListener('click',()=>$('bkm').classList.remove('open'));
 $('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
@@ -516,7 +562,7 @@ function numpad(c){const sp=$('sp'),v=d=>{sp.selectedIndex=Math.max(0,Math.min(s
  if(c==='Numpad6')nextBar();else if(c==='Numpad5'){if(!timer)play()}else if(c==='Numpad4')stop();else if(c==='Numpad8')v(1);else if(c==='Numpad2')v(-1)}
 const hp=()=>$('help').style.display=$('help').style.display==='block'?'none':'block';$('hp').onclick=hp;
 addEventListener('keydown',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key==='Alt')e.preventDefault();if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;
- if(e.key==='Escape'){if(cutMode){endCut();st('Cut cancelled')}if(allSel){allSel=false;st('Selection cleared')}}
+ if(e.key==='Escape')cancelDraw();
  if((e.ctrlKey||e.metaKey)&&!e.altKey){const z=e.key.toLowerCase();if(z==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(z==='y'){e.preventDefault();redo();return}if(z==='a'){e.preventDefault();selectAll();return}}
  if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}

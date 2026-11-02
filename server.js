@@ -1,13 +1,18 @@
 // Tiny local server. No internet needed. http://localhost:8765
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const backup = require('./backup');
 const PORT = 8765, ROOT = __dirname;
 // 0.0.0.0 = reachable from other devices on your network (phone, tablet). Start with HOST=127.0.0.1 to keep it this-computer-only.
 const HOST = process.env.HOST || '0.0.0.0';
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.bin': 'application/octet-stream', '.json': 'application/json' };
-function send(res, file) {
-  fs.readFile(file, (e, d) => {
-    if (e) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' }); res.end(d);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.bin': 'application/octet-stream', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+function send(res, file, req) {
+  fs.stat(file, (e, st) => {
+    if (e || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
+    const etag = '"' + st.size.toString(16) + '-' + Math.round(st.mtimeMs).toString(16) + '"';
+    const h = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'ETag': etag, 'Last-Modified': st.mtime.toUTCString(), 'Cache-Control': 'no-cache' };   // always ask, but a 304 costs nothing
+    if (req && req.headers['if-none-match'] === etag) { res.writeHead(304, h); return res.end(); }
+    h['Content-Length'] = st.size; res.writeHead(200, h);
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   });
 }
 // ---- logs folder: journal entries, journal exports and backtester backups are saved in ./logs next to this script ----
@@ -46,8 +51,27 @@ function kvApi(req, res, query) {
   }
   res.writeHead(405); res.end();
 }
+// ---- automatic backups of ./logs (see backup.js). Optional settings in backup.config.json, or BACKUP_DIR=... to keep them on another drive ----
+let bkCfg = {}; try { bkCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'backup.config.json'), 'utf8')); } catch (e) {}
+const BACKUP_DIR = path.resolve(ROOT, process.env.BACKUP_DIR || bkCfg.dir || 'backups');
+const bkPolicy = { everyMinutes: bkCfg.everyMinutes, recent: bkCfg.recent, daily: bkCfg.daily, weekly: bkCfg.weekly, monthly: bkCfg.monthly };
+for (const k of Object.keys(bkPolicy)) if (!(bkPolicy[k] > 0)) delete bkPolicy[k];
+const bkInfo = () => backup.listBackups(BACKUP_DIR).map(b => ({ name: b.name, created: b.created, reason: b.reason, files: b.files, bytes: b.bytes }));
+function backupApi(req, res, u, query) {
+  if (u === '/api/backups' && req.method === 'GET') return json(res, 200, { dir: BACKUP_DIR, items: bkInfo().slice(0, 40) });
+  if (u === '/api/backup/now' && req.method === 'POST') {
+    try { const r = backup.createBackup({ logs: LOGS, dir: BACKUP_DIR, reason: 'manual', force: true }); backup.pruneBackups({ dir: BACKUP_DIR, policy: bkPolicy }); return json(res, 200, { ok: true, snapshot: r && r.name }); }
+    catch (e) { return json(res, 500, { error: String(e.message || e) }); }
+  }
+  if (u === '/api/backup/restore' && req.method === 'POST') {
+    try { return json(res, 200, { ok: true, ...backup.restoreBackup({ logs: LOGS, dir: BACKUP_DIR, name: query.get('name') || '' }) }); }
+    catch (e) { return json(res, 400, { error: String(e.message || e) }); }
+  }
+  res.writeHead(404); res.end();
+}
 http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
+  if (u === '/api/backups' || u.startsWith('/api/backup/')) return backupApi(req, res, u, new URLSearchParams(req.url.split('?')[1] || ''));
   if (u === '/api/kv') return kvApi(req, res, new URLSearchParams(req.url.split('?')[1] || ''));
   const query = new URLSearchParams(req.url.split('?')[1] || '');
   if (u === '/api/log' && req.method === 'POST') {
@@ -62,19 +86,19 @@ http.createServer((req, res) => {
     return;
   }
   if (u === '/api/logs') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(listLogs())); }
-  if (u.startsWith('/logs/')) { const f = logPath(u.slice(6)); if (!f) { res.writeHead(403); return res.end(); } return send(res, f); }
+  if (u.startsWith('/logs/')) { const f = logPath(u.slice(6)); if (!f) { res.writeHead(403); return res.end(); } return send(res, f, req); }
   if (u === '/api/pairs') {
     const dir = path.join(ROOT, 'data', 'bin');
     const l = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)) : [];
     res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(l));
   }
-  if (u === '/journal') return send(res, path.join(ROOT, 'journal.html'));
-  if (u.startsWith('/data/') && /^\/data\/[a-z0-9_-]+\.bin$/.test(u)) return send(res, path.join(ROOT, 'data', 'bin', u.slice(6)));
-  if (u === '/data/meta.json') { const m = path.join(ROOT, 'data', 'bin', 'meta.json'); return fs.existsSync(m) ? send(res, m) : (res.writeHead(200, { 'Content-Type': 'application/json' }), res.end('{}')); }
+  if (u === '/journal') return send(res, path.join(ROOT, 'journal.html'), req);
+  if (u.startsWith('/data/') && /^\/data\/[a-z0-9_-]+\.bin$/.test(u)) return send(res, path.join(ROOT, 'data', 'bin', u.slice(6)), req);
+  if (u === '/data/meta.json') { const m = path.join(ROOT, 'data', 'bin', 'meta.json'); return fs.existsSync(m) ? send(res, m, req) : (res.writeHead(200, { 'Content-Type': 'application/json' }), res.end('{}')); }
   if (u === '/sw.js') { res.writeHead(404); return res.end(); }
   const f = path.join(ROOT, 'public', u === '/' ? 'index.html' : u);
   if (!f.startsWith(path.join(ROOT, 'public'))) { res.writeHead(403); return res.end(); }
-  send(res, f);
+  send(res, f, req);
 }).listen(PORT, HOST, () => {
   console.log('LIT Backtester running: open http://localhost:' + PORT + ' in your browser (Ctrl+C to stop)');
   if (HOST !== '127.0.0.1') {
@@ -83,4 +107,8 @@ http.createServer((req, res) => {
     console.log('  (anyone on your network can open it - set HOST=127.0.0.1 to keep it private to this computer)');
   }
   console.log('Everything you save is stored in: ' + LOGS);
+  const auto = backup.startAutoBackup({ logs: LOGS, dir: BACKUP_DIR, policy: bkPolicy, log: m => console.log(m) });
+  console.log('Automatic backups of that folder go to: ' + BACKUP_DIR);
+  const bye = () => { try { auto.tick('exit'); } catch (e) {} process.exit(0); };      // one last snapshot when you close the server
+  process.on('SIGINT', bye); process.on('SIGTERM', bye);
 });
