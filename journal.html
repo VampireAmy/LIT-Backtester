@@ -847,6 +847,8 @@
   #cloudPanel button{background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 10px;font-family:inherit;font-size:11px;cursor:pointer;}
   #cloudPanel button:hover{border-color:var(--amber);}
   #cpStatus{margin-top:9px;color:var(--muted);font-size:11px;line-height:1.4;min-height:15px;word-break:break-word;}
+  #dupGuard{position:fixed;inset:0;z-index:100001;background:rgba(5,8,12,.9);display:flex;align-items:center;justify-content:center;padding:20px;}#dupGuard[hidden]{display:none;}
+  #dupGuard .dg-card{max-width:380px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;}#dupGuard h3{margin:0 0 8px;font-size:16px;}#dupGuard p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5;}
   #cpStatus.err{color:var(--sell);}#cpStatus.ok{color:#35d68f;}
   #cloudPanel .cp-sep{height:1px;background:var(--border);margin:12px 0 9px;}#cpBk{color:var(--muted);font-size:11px;line-height:1.4;margin-bottom:7px;word-break:break-word;}
   @media (max-width:520px){ #cloudChip{top:44px;right:10px;} #cloudPanel{top:80px;left:10px;right:10px;width:auto;max-height:calc(100dvh - 96px);overflow:auto;} #cloudPanel button{min-height:38px;font-size:13px;} #cloudPanel input[type=email],#cloudPanel input[type=password]{font-size:16px;padding:9px;} }
@@ -1139,6 +1141,7 @@ V3tHZaGoZLFNt7D30PHK+U0phxAVbOXcTwn39358kdmp6QyFWnJCeCaWAkJjB6zDgWLVmBdv//kp7nCo
   <div id="cpStatus"></div>
   <div id="cpBkWrap" style="display:none"><div class="cp-sep"></div><h4>Local backups<small>automatic</small></h4><div id="cpBk">...</div><button id="cpBkNow">Back up now</button></div>
 </div>
+<div id="dupGuard" hidden><div class="dg-card"><h3>Journal is open somewhere else</h3><p></p><button class="btn" type="button">Use this window instead</button></div></div>
 <div class="toast" id="toast"></div>
 
 </div><!-- /app-root -->
@@ -2348,7 +2351,8 @@ function renderPriceImages(){
     state.projectionImage = canvas._hasContent ? canvas.toDataURL("image/png") : null;
     return JSON.parse(JSON.stringify(state));
   }
-  function applyEntry(saved){
+  function applyEntry(saved){ applyEntry0(saved); draftBase = draftKey(); }
+  function applyEntry0(saved){
     state = Object.assign(freshState(), saved);
     if(state.checklist.length !== CHECKLIST_QUESTIONS.length){
       state.checklist = CHECKLIST_QUESTIONS.map((_,i) => !!saved.checklist[i]);
@@ -2507,6 +2511,7 @@ function renderPriceImages(){
       const savedTo = await postLog("entries/" + filename, entry);          // ./logs/entries/ (local server)
       const wroteToFolder = savedTo ? false : await writeLogFileToFolder(entry, filename);
       if(!savedTo && !wroteToFolder) downloadLogFile(entry, filename);
+      draftBase = draftKey(); clearDraft();
       const verb = isUpdate ? "Updated" : "Saved";
       showToast(savedTo ? `${verb} — file written to ${savedTo}` : wroteToFolder ? `${verb} — file written to ${LOG_SUBFOLDER}/${filename}` : `${verb} — file downloaded as ${filename}`);
       checkJournalingReminder();
@@ -3403,7 +3408,7 @@ function renderPriceImages(){
 
   $("#newBtn").addEventListener("click", () => {
     if(confirm("Clear the sheet and start a new entry? Unsaved changes will be lost.")){
-      applyEntry(freshState());
+      applyEntry(freshState()); clearDraft();
     }
   });
 
@@ -3743,9 +3748,51 @@ function renderPriceImages(){
   // restores an existing login in the background when sync is on (never blocks the journal, never throws)
   function startFirebaseQuietly(){ if(!cloudCfg.enabled || !navigator.onLine || !parseFirebaseConfig(cloudCfg.config)) return; ensureFirebase().then(() => { renderCloud(); cloudKick(); }).catch(() => {}); }
 
+  // ---------------- unsaved-entry draft + one journal at a time ----------------
+  // The chart can show this journal beside it, or in its own window. Moving between those reloads the page, so an unfinished entry is kept as a
+  // draft (this browser only) and put back on load. The lock stops two live copies from overwriting each other's saves.
+  const DRAFT_KEY = "session-journal-draft";
+  let draftBase = "", lastDraftKey = "", blockedCopy = false;
+  const draftKey = () => JSON.stringify(state) + (canvas && canvas._hasContent ? "+drawing" : "");
+  const draftDirty = () => draftKey() !== draftBase;
+  function saveDraft(){
+    if(blockedCopy || !draftDirty()) return;
+    try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({ t:Date.now(), entry:collectEntry() })); lastDraftKey = draftKey(); }catch(err){}      // too big for the browser store: skip quietly
+  }
+  function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(err){} lastDraftKey = ""; }
+  function draftRestore(){
+    if(blockedCopy) return;
+    let d = null; try{ d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); }catch(err){}
+    if(!d || !d.entry || Date.now() - d.t > 36 * 3600 * 1000) return;
+    applyEntry(d.entry); draftBase = JSON.stringify(freshState());          // counts as unsaved again
+    showToast("Restored your unsaved entry");
+  }
+  window.addEventListener("pagehide", saveDraft);
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") saveDraft(); });
+  setInterval(() => { if(!blockedCopy && draftDirty() && draftKey() !== lastDraftKey) saveDraft(); }, 20000);
+
+  function lockInit(){
+    if(!(navigator.locks && navigator.locks.request)) return;
+    const NAME = "lit-journal", hold = () => new Promise(() => {});          // keep the lock until this page closes
+    const guard = document.getElementById("dupGuard"), msg = guard.querySelector("p"), btn = guard.querySelector("button");
+    const show = (text, label) => { msg.textContent = text; btn.textContent = label; guard.hidden = false; };
+    const showTaken = () => { saveDraft(); blockedCopy = true; show("This journal was taken over by another window. Close this one, or take it back.", "Use this window again"); };
+    const onAbort = e => { if(e && e.name === "AbortError") showTaken(); };
+    btn.onclick = () => navigator.locks.request(NAME, { steal:true }, () => { guard.hidden = true; blockedCopy = false; setTimeout(draftRestore, 400); return hold(); }).catch(onAbort);
+    const tryLock = attempt => navigator.locks.request(NAME, { ifAvailable:true }, lock => {
+      if(!lock){
+        if(attempt < 4){ setTimeout(() => tryLock(attempt + 1), 400); return; }      // the other copy may be closing right now (pop-out / dock)
+        blockedCopy = true; show("Another window or tab already has the journal open. Two copies could overwrite each other's saves.", "Use this window instead"); return;
+      }
+      return hold();
+    }).catch(onAbort);
+    tryLock(0);
+  }
+
   // Start only after every declaration above (state, appRoot, ...) exists. Starting earlier crashed the page.
   cloudInit();
-  startApp();
+  lockInit();
+  startApp().then(() => { draftBase = draftKey(); draftRestore(); });
 
 })();
 </script>

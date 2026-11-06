@@ -34,6 +34,15 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 input[type=color]{padding:0;width:30px;height:24px}
 #sws{display:inline-flex;gap:3px;align-items:center;margin:0 4px}#sws i{width:16px;height:16px;border-radius:3px;border:1px solid var(--bd);cursor:pointer;display:inline-block}#sws i:hover{outline:2px solid var(--fg);outline-offset:1px}#colsv{padding:0 7px}
 
+/* ---------- journal dock ---------- */
+#mainrow{display:flex;flex:1;min-height:0;min-width:0}#wrap{min-width:0}
+#dsplit{display:none;flex:none;width:7px;cursor:col-resize;background:var(--bd);touch-action:none}#dsplit:hover{background:#2962ff}
+#dock{display:none;flex:none;width:var(--dw,440px);flex-direction:column;min-width:0;background:var(--bg);border-left:1px solid var(--bd)}
+body.docked #dsplit{display:block}body.docked #dock{display:flex}
+#dhead{display:flex;align-items:center;gap:6px;padding:3px 8px;border-bottom:1px solid var(--bd);font-size:12px}#dhead .grow{flex:1}#dhead button{padding:2px 8px;min-height:0;font-size:12px}#dhead .hm{display:none}
+#dframe{flex:1;border:0;width:100%;min-height:0;background:#0b0f14}body.dragging #dframe{pointer-events:none}body.dragging{user-select:none}
+#jtog.on{outline:2px solid #2962ff}
+@media (max-width:900px),(pointer:coarse){body.docked #dsplit{display:none}body.docked #dock{position:fixed;left:0;right:0;bottom:0;top:var(--bh,52px);width:auto;z-index:60;border-left:0}#dpop{display:none}#dhead .hd{display:none}#dhead .hm{display:inline}#dhead button{min-height:34px;padding:2px 12px;font-size:14px}}
 /* ---------- phone / touch ---------- */
 html,body{overscroll-behavior:none}body{height:100dvh}button,select,input{touch-action:manipulation}#chart{touch-action:none}
 #mb{position:absolute;left:8px;bottom:8px;width:auto;height:auto;z-index:9;gap:6px;display:none}#mb button{opacity:.94;box-shadow:0 1px 6px rgba(0,0,0,.35)}#mb button.on{outline:2px solid #f59e0b;background:#f59e0b33}
@@ -62,9 +71,10 @@ html,body{overscroll-behavior:none}body{height:100dvh}button,select,input{touch-
  <button id="undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷</button>
  <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="colsv" title="Save this colour">+</button><span id="sws" title="Click = use colour &middot; right-click = remove"></span><button id="rrj" title="Send entry / stop / target of the selected R:R tool to the journal" style="display:none">R:R &rarr; Journal</button><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
- <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
+ <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><button id="jtog" title="Show / hide the journal beside the chart (J).  Shift+click = open it in its own window">Journal</button><button id="jdock" style="display:none" title="Bring the journal back beside the chart">&#8690; dock</button>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="snp" title="Snap point"></div><div id="mb"><button id="mgb" title="Snap to candle highs/lows (like holding Ctrl)">Snap</button><button id="mfin" title="Finish a polyline">Finish</button><button id="mcan" title="Cancel the drawing in progress">Cancel</button><button id="mnb">+1 bar</button><button id="mpl">Play</button></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="pdup" title="Duplicate this drawing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="mainrow"><div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="snp" title="Snap point"></div><div id="mb"><button id="mgb" title="Snap to candle highs/lows (like holding Ctrl)">Snap</button><button id="mfin" title="Finish a polyline">Finish</button><button id="mcan" title="Cancel the drawing in progress">Cancel</button><button id="mnb">+1 bar</button><button id="mpl">Play</button></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="pdup" title="Duplicate this drawing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; J = show / hide the journal beside the chart &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="dsplit" title="Drag to resize"></div><div id="dock"><div id="dhead"><b>Journal</b><span class="grow"></span><button id="dpop" title="Open the journal in its own window (second screen)">pop out &#8599;</button><button id="dhide"><span class="hd">hide</span><span class="hm">&#9666; Chart</span></button></div><iframe id="dframe" title="Trading journal"></iframe></div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -480,6 +490,45 @@ function saveStateSoon(){clearTimeout(stT);stT=setTimeout(saveState,800)}
 const flushState=()=>{saveState();LS.flush()};
 addEventListener('pagehide',flushState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushState()});
 let START_DONE=false;
+
+// ---------- journal dock: hidden / beside the chart / its own window ----------
+// Hiding keeps the journal page alive, so an unfinished entry stays exactly as you left it. Moving it between the dock and a window reloads it,
+// and it hands its unsaved entry over through a draft (see journal.html). Only one copy is ever live (the journal enforces that too).
+const JD={mode:'hidden',w:440,win:null,loaded:false};
+const jdSmall=()=>matchMedia('(max-width:900px),(pointer:coarse)').matches;
+function jdSave(){try{LS.setItem('lit_dock',JSON.stringify({mode:JD.mode==='docked'?'docked':'hidden',w:JD.w}))}catch(e){}}
+function jdApply(){document.body.classList.toggle('docked',JD.mode==='docked');document.documentElement.style.setProperty('--dw',JD.w+'px');
+ $('jtog').classList.toggle('on',JD.mode!=='hidden');$('jtog').textContent=JD.mode==='window'?'Journal \u2197':'Journal';$('jdock').style.display=JD.mode==='window'&&!jdSmall()?'':'none';
+ requestAnimationFrame(()=>{try{chart.resize()}catch(e){}dirty=1})}
+function jdShow(){if(JD.mode==='window'){jdFocus();return}
+ if(!JD.loaded){$('dframe').src='/journal';JD.loaded=true}
+ JD.mode='docked';jdApply();jdSave()}
+function jdHide(){JD.mode='hidden';jdApply();jdSave()}                                  // the frame stays loaded (just not visible)
+function jdToggle(){JD.mode==='hidden'?jdShow():JD.mode==='docked'?jdHide():jdFocus()}
+function jdOpenWindow(){const w=window.open('','lit-journal','popup=yes,width='+Math.min(620,screen.availWidth)+',height='+Math.round(screen.availHeight*0.92));
+ return w}
+function jdPop(){if(jdSmall()){st('Pop-out is for computers: on a phone the journal fills the screen');return}
+ const w=jdOpenWindow();if(!w){st('The browser blocked the pop-up - allow pop-ups for this address, then try again');return}
+ if(JD.loaded){$('dframe').src='about:blank';JD.loaded=false}                          // release the docked copy first (its unsaved entry goes into the draft)
+ try{if(w.location.href==='about:blank')w.location.href='/journal'}catch(e){}           // an already-open journal window is only brought forward, not reloaded
+ JD.win=w;JD.mode='window';jdApply();jdSave();try{w.focus()}catch(e){}jdWatch();st('Journal opened in its own window')}
+function jdFocus(){let w=JD.win;if(!w||w.closed)w=jdOpenWindow();if(!w){st('The browser blocked the pop-up - allow pop-ups for this address');return}
+ try{if(w.location.href==='about:blank')w.location.href='/journal'}catch(e){}JD.win=w;try{w.focus()}catch(e){}jdWatch()}
+function jdDockBack(){const w=JD.win;JD.win=null;try{if(w&&!w.closed)w.close()}catch(e){}
+ JD.mode='hidden';jdApply();setTimeout(jdShow,450)}                                      // give the old window a moment to let go
+let jdT=0;function jdWatch(){clearInterval(jdT);jdT=setInterval(()=>{if(JD.mode!=='window'){clearInterval(jdT);return}
+ const gone=JD.win?JD.win.closed:!jUp();if(gone){clearInterval(jdT);JD.win=null;JD.mode='hidden';jdApply();jdSave();st('Journal window closed')}},1000)}
+$('jtog').onclick=e=>{if(e.shiftKey&&JD.mode!=='window')jdPop();else jdToggle()};
+$('jdock').onclick=jdDockBack;$('dpop').onclick=jdPop;$('dhide').onclick=jdHide;
+(function(){const sp=$('dsplit');let drag=false;
+ sp.addEventListener('pointerdown',e=>{drag=true;document.body.classList.add('dragging');try{sp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+ sp.addEventListener('pointermove',e=>{if(!drag)return;JD.w=Math.round(Math.max(320,Math.min(innerWidth*0.7,innerWidth-e.clientX)));document.documentElement.style.setProperty('--dw',JD.w+'px');try{chart.resize()}catch(x){}dirty=1});
+ const up=()=>{if(!drag)return;drag=false;document.body.classList.remove('dragging');jdSave()};sp.addEventListener('pointerup',up);sp.addEventListener('pointercancel',up)})();
+function jdRestore(){let d=null;try{d=JSON.parse(LS.getItem('lit_dock')||'null')}catch(e){}
+ if(d&&d.w>=320&&d.w<=1600)JD.w=d.w;
+ if(d&&d.mode==='docked')jdShow();else jdApply();
+ // a journal window that is still open from before (a browser cannot reopen pop-ups by itself, but we can notice it)
+ journalOnline().then(on=>{if(on&&!JD.loaded&&JD.mode==='hidden'){JD.mode='window';JD.win=null;jdApply();jdWatch()}})}
 // ---------- link to the journal (open http://localhost:8765/journal on the other screen) ----------
 const LINK=('BroadcastChannel' in window)?new BroadcastChannel('lit-link'):null;let jSeen=0,jWait=null,shotAck=null;
 const jUp=()=>Date.now()-jSeen<15000;
@@ -571,7 +620,7 @@ addEventListener('keydown',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key===
  else if(!e.shiftKey&&/^Digit[1-6]$/.test(e.code))tool(DT[e.code.slice(5)]);
  else if(TL[kl])tool(TL[kl]);
  else if(k==='Delete'||k==='Backspace'){if(allSel)deleteAll();else if(sel){chart.removeOverlay({id:sel});sel=null;updLbl();saveSoon()}}
- else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
+ else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='j')jdToggle();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
 addEventListener('keyup',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key==='Alt')e.preventDefault();if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;shiftDown=false;altDown=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{
@@ -589,6 +638,7 @@ addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver((
  const p0=ps.includes(SV.pair)?SV.pair:ps[0];$('pair').value=p0;
  await loadPair(p0,ps.includes(SV.pair)&&SV.t?SV.t:0);                                       // day + time
  if(SV.vis&&SV.vis.eh===0&&VIS.eh)toggleVis0('eh');                                          // Entry Helper pane hidden last time
+ jdRestore();                                                                                // journal dock
  if(SV.bs>0){try{TSS.setBarSpace(SV.bs)}catch(e){}}                                          // zoom
  START_DONE=true;requestAnimationFrame(frame)})().catch(e=>st('Error: '+e.message));
 </script></body></html>
