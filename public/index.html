@@ -1,4 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8"><title>LIT Backtester</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14"><link rel="manifest" href="/lit.webmanifest"><link rel="icon" href="/icons/chart-192.png"><link rel="apple-touch-icon" href="/icons/chart-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LIT Backtester"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#fff;--fg:#111;--bd:#ddd;--bt:#f3f3f3}
 body.dark{--bg:#000;--fg:#ddd;--bd:#333;--bt:#161616}
@@ -30,6 +33,45 @@ body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:
 #bk{position:relative}#bkm{display:none;position:absolute;top:100%;right:0;z-index:20;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:4px;min-width:290px;max-width:380px}#bkm.open{display:block}#bkm button{display:block;width:100%;text-align:left;margin:1px 0}#bkm small{display:block;opacity:.55;padding:3px 6px 1px;font-size:10px;text-transform:uppercase;letter-spacing:.5px}#bkm i{float:right;opacity:.5;font-style:normal;margin-left:14px}#ddm button{display:block;width:100%;text-align:left;margin:1px 0}#ddm i{float:right;opacity:.5;font-style:normal;margin-left:18px}
 input[type=color]{padding:0;width:30px;height:24px}
 #sws{display:inline-flex;gap:3px;align-items:center;margin:0 4px}#sws i{width:16px;height:16px;border-radius:3px;border:1px solid var(--bd);cursor:pointer;display:inline-block}#sws i:hover{outline:2px solid var(--fg);outline-offset:1px}#colsv{padding:0 7px}
+
+/* ---------- measure tool + drawings panel ---------- */
+#meas{position:absolute;left:0;top:0;width:0;height:0;display:none;z-index:6;pointer-events:none;overflow:visible}
+#meas .mbox{position:absolute;box-sizing:border-box;border:1px solid}#meas .mbox.up{background:rgba(8,153,129,.18);border-color:#089981}#meas .mbox.dn{background:rgba(242,54,69,.18);border-color:#f23645}
+#meas .ma,#meas .mb{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#fff;border:2px solid #2962ff;box-sizing:border-box}
+#meas .ml{position:absolute;background:#1e222d;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:5px 9px;border-radius:5px;white-space:pre;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translateX(-50%)}
+#fl{position:absolute;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none;display:none}#fl::after{content:'';position:absolute;left:var(--fx,0);top:var(--fy,0);width:var(--fw,40px);height:var(--fh,40px);border:3px solid #f59e0b;border-radius:8px;box-shadow:0 0 14px #f59e0b;transform:translate(-50%,-50%);animation:flp .6s ease-in-out 3}@keyframes flp{50%{opacity:.15;transform:translate(-50%,-50%) scale(1.25)}}
+#lside{display:none;flex:none;width:var(--lw,280px);flex-direction:column;min-width:0;background:var(--bg);color:var(--fg);border-right:1px solid var(--bd)}body.lopen #lside{display:flex}
+#lhead{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid var(--bd);font-size:12px}#lhead .grow{flex:1}#lhead button{padding:2px 8px;min-height:0;font-size:12px}#lhead .hm{display:none}#lcount{opacity:.6}
+#lsearch{margin:6px 8px;width:auto;padding:4px 8px;border:1px solid var(--bd);border-radius:4px;background:var(--bg);color:var(--fg);font-size:12px}
+#llist{flex:1;overflow:auto;min-height:0}#lhint{padding:5px 10px;font-size:11px;opacity:.55;border-top:1px solid var(--bd)}
+.di{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--bd);cursor:pointer;user-select:none}.di:hover{background:var(--bt)}.di.sel{background:rgba(41,98,255,.2)}
+.di .dot{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid rgba(128,128,128,.5)}.di .t{flex:1;min-width:0}.di .t b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.di .t small{display:block;opacity:.65;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di button{padding:0 7px;min-height:0;height:22px;font-size:12px}.lempty{padding:18px 12px;opacity:.6;font-size:12px}
+@media (max-width:900px),(pointer:coarse){body.lopen #lside{position:fixed;left:0;right:0;bottom:0;top:var(--bh,52px);width:auto;z-index:60;border-right:0}#lhead .hd{display:none}#lhead .hm{display:inline}#lhead button,.di button{min-height:34px;padding:2px 12px;font-size:14px}.di{padding:10px 12px}#lsearch{font-size:15px;padding:8px}}
+/* ---------- templates ---------- */
+#tplm small{display:block;opacity:.55;padding:3px 6px 1px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--bd);margin-top:3px}#tplm .tnone{text-transform:none}
+#tplm button{display:flex;align-items:center;gap:6px;width:100%;text-align:left}#tplm .tdot{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid rgba(128,128,128,.5)}#tplm .tx{margin-left:auto;float:none;opacity:.5;font-style:normal;padding:0 4px}#tplm .tx:hover{opacity:1}
+/* ---------- journal dock ---------- */
+#mainrow{display:flex;flex:1;min-height:0;min-width:0}#wrap{min-width:0}
+#dsplit{display:none;flex:none;width:7px;cursor:col-resize;background:var(--bd);touch-action:none}#dsplit:hover{background:#2962ff}
+#dock{display:none;flex:none;width:var(--dw,440px);flex-direction:column;min-width:0;background:var(--bg);border-left:1px solid var(--bd)}
+body.docked #dsplit{display:block}body.docked #dock{display:flex}
+#dhead{display:flex;align-items:center;gap:6px;padding:3px 8px;border-bottom:1px solid var(--bd);font-size:12px}#dhead .grow{flex:1}#dhead button{padding:2px 8px;min-height:0;font-size:12px}#dhead .hm{display:none}
+#dframe{flex:1;border:0;width:100%;min-height:0;background:#0b0f14}body.dragging #dframe{pointer-events:none}body.dragging{user-select:none}
+#jtog.on{outline:2px solid #2962ff}
+@media (max-width:900px),(pointer:coarse){body.docked #dsplit{display:none}body.docked #dock{position:fixed;left:0;right:0;bottom:0;top:var(--bh,52px);width:auto;z-index:60;border-left:0}#dpop{display:none}#dhead .hd{display:none}#dhead .hm{display:inline}#dhead button{min-height:34px;padding:2px 12px;font-size:14px}}
+/* ---------- phone / touch ---------- */
+html,body{overscroll-behavior:none}body{height:100dvh}button,select,input{touch-action:manipulation}#chart{touch-action:none}
+#mb{position:absolute;left:8px;bottom:8px;width:auto;height:auto;z-index:9;gap:6px;display:none}#mb button{opacity:.94;box-shadow:0 1px 6px rgba(0,0,0,.35)}#mb button.on{outline:2px solid #f59e0b;background:#f59e0b33}
+@media (max-width:900px),(pointer:coarse){
+ #bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:6px;padding:6px 8px}#bar::-webkit-scrollbar{display:none}#bar>*{flex:none}
+ button,select,input,a.b{min-height:36px;padding:4px 11px;font-size:14px}#tfs button{min-width:42px}input[type=color]{width:42px;height:36px}#sws i{width:26px;height:26px}.sp{width:4px}
+ #ddm,#bkm{position:fixed;left:8px;right:8px;top:var(--bh,52px);max-height:62vh;overflow:auto;min-width:0;max-width:none}#ddm button,#bkm button{min-height:42px;font-size:15px}
+ #st{font-size:11px;height:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #fp button{width:40px;height:38px}#fp input[type=color]{width:38px;height:38px}#fp #ptxt{height:36px;width:130px;font-size:15px}
+ #hs .rh{width:26px;height:26px;margin:-13px 0 0 -13px}#snp::after{width:28px;height:28px;left:-14px;top:-14px}
+ #mb{display:flex}#help{left:8px;right:8px;top:8px}
+}
 </style></head><body>
 <div id="bar">
  <select id="pair"></select><span class="sp"></span><span id="tfs"></span><span class="sp"></span>
@@ -39,16 +81,17 @@ input[type=color]{padding:0;width:30px;height:24px}
  <span class="sp"></span>
  <span id="dd"><button id="ddb">Draw ▾</button><div id="ddm">
 <button data-t="segment">Trendline<i>T &middot; 1</i></button><button data-t="litRect">Rectangle<i>R &middot; 2</i></button><button data-t="litRR">Risk / Reward<i>Y &middot; 3</i></button>
-<button data-t="plainText">Text<i>X &middot; 4</i></button><button data-t="litPoly">Polyline<i>P &middot; 5</i></button><button data-t="litCircle">Circle<i>C &middot; 6</i></button>
+<button data-t="plainText">Text<i>X &middot; 4</i></button><button data-t="litPoly">Polyline<i>P &middot; 5</i></button><button data-t="litCircle">Circle<i>C &middot; 6</i></button><button data-t="litCup">Cup<i>B &middot; 8</i></button><button data-t="litCallout">Text + pointer<i>N &middot; 7</i></button>
 <button data-t="verticalStraightLine">Time marker<i>V</i></button><button data-t="horizontalStraightLine">Price line<i>H</i></button><button id="delall" style="border-top:1px solid var(--bd)">Delete all drawings<i>Ctrl+A, Del</i></button>
-<button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button>
+<button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button><div id="tplm"></div>
 <button id="clr">Clear all drawings</button></div></span>
  <button id="undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷</button>
  <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="colsv" title="Save this colour">+</button><span id="sws" title="Click = use colour &middot; right-click = remove"></span><button id="rrj" title="Send entry / stop / target of the selected R:R tool to the journal" style="display:none">R:R &rarr; Journal</button><button id="hp" title="Shortcuts">?</button>
  <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
- <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><a class="b" href="/journal" target="_blank">Journal</a>
+ <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><button id="ltog" title="List of all your drawings - double-click one to go to it">Drawings</button><button id="jtog" title="Show / hide the journal beside the chart (J).  Shift+click = open it in its own window">Journal</button><button id="jdock" style="display:none" title="Bring the journal back beside the chart">&#8690; dock</button>
 </div>
-<div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="snp" title="Ctrl snap point"></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="mainrow"><div id="lside"><div id="lhead"><b>Drawings</b><span id="lcount"></span><span class="grow"></span><button id="lclose"><span class="hd">hide</span><span class="hm">&#9666; Chart</span></button></div><input id="lsearch" placeholder="Search by name or label..." spellcheck="false"><div id="llist"></div><div id="lhint">Double-click a drawing to go to it</div></div><div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="meas"><div class="mbox"></div><i class="ma"></i><i class="mb"></i><div class="ml"></div></div><div id="fl"></div><div id="snp" title="Snap point"></div><div id="mb"><button id="mgb" title="Snap to candle highs/lows (like holding Ctrl)">Snap</button><button id="mfin" title="Finish a polyline">Finish</button><button id="mcan" title="Cancel the drawing in progress">Cancel</button><button id="mmeas" title="Measure pips: tap this, then drag on the chart">Measure</button><button id="mnb">+1 bar</button><button id="mpl">Play</button></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="ptpl" title="Save this drawing's colour and label as a template"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.1 2.8 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button id="pdup" title="Duplicate this drawing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; B = cup &middot; N = text with a pointer &middot; Shift + drag = measure pips &middot; J = show / hide the journal beside the chart &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="dsplit" title="Drag to resize"></div><div id="dock"><div id="dhead"><b>Journal</b><span class="grow"></span><button id="dpop" title="Open the journal in its own window (second screen)">pop out &#8599;</button><button id="dhide"><span class="hd">hide</span><span class="hm">&#9666; Chart</span></button></div><iframe id="dframe" title="Trading journal"></iframe></div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
@@ -96,8 +139,8 @@ function berOff(t){const y=new Date(t*1000).getUTCFullYear();let b=berC[y];
 // "eurusd" = main dataset, "eurusd-dk" = same symbol from another source (Dukascopy). Both share drawings.
 const SRC_NAME={dk:'Dukascopy'},baseOf=p=>p.split('-')[0];
 const pname=p=>{const [b,x]=p.split('-');return b.toUpperCase()+(x?' ('+(SRC_NAME[x]||x.toUpperCase())+')':'')};
-let PREC=5;
-async function loadPair(p,at){stop();
+let PREC=5,PKIND='fx';
+async function loadPair(p,at){stop();clearMeas();
  if(pair&&m1&&N){clearTimeout(svT);saveDraw(true)}                       // don't lose the last drawing of the chart we are leaving
  const keep=at||((pair&&m1&&N)?m1[cur*5]:0);                                    // the new chart opens at this exact date and time
  st('Loading '+pname(p)+'...');
@@ -105,7 +148,7 @@ async function loadPair(p,at){stop();
  pair=p;m1=nm;N=m1.length/5;aggC={};
  SC=(META[p]&&META[p].scale)||1e6;
  const b=baseOf(p),jpy=/jpy/.test(b),kind=/^xa[ug]/.test(b)?'metal':/^[a-z]{6}$/.test(b)?'fx':'index';
- PIP=kind==='metal'?10:kind==='index'?1:jpy?100:1e4;PREC=kind==='fx'?(jpy?3:5):2;
+ PKIND=kind;PIP=kind==='metal'?10:kind==='index'?1:jpy?100:1e4;PREC=kind==='fx'?(jpy?3:5):2;
  try{chart.setPriceVolumePrecision(PREC,0)}catch(e){}
  scan();let note='';
  if(keep){
@@ -207,7 +250,7 @@ chart.createIndicator('EH',false,{id:'eh_pane',height:130});
 // ---------- drawing on canvases ----------
 const bgc=$('bgc'),fg=$('fg');
 function px(t,v){const r=chart.convertToPixel({timestamp:t*1000,value:v},{paneId:'candle_pane'});return r||{x:NaN,y:NaN}}
-function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;try{placePanel()}catch(e){}
+function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;try{placePanel()}catch(e){}try{placeMeas()}catch(e){}
  const n=list.length,a=list[n-1],b=list[Math.max(0,n-30)],p0=a.close,pa=px(a.timestamp/1000,p0),pb=px(b.timestamp/1000,p0*1.01);
  const s=[pa.x,pa.y,pb.x,pb.y,n,$('wrap').clientWidth,$('wrap').clientHeight,devicePixelRatio].join();if(s===sig&&!dirty)return;sig=s;dirty=0;draw()}
 function size(c,w,h){const d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return x}
@@ -261,17 +304,41 @@ $('jmp').onclick=()=>{const v=$('dt').value;if(!v)return st('Pick a date and tim
  const [d,t]=v.split('T'),[y,mo,da]=d.split('-').map(Number),[hh,mm]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,hh,mm)/1000;u-=berOff(u-3600);
  let a=0,b=N-1;while(a<b){const m=(a+b)>>1;m1[m*5]<u?a=m+1:b=m}cur=a;apply()};
 const reg=(name,steps,fn,x)=>klinecharts.registerOverlay(Object.assign({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:fn},x||{}));
+// ---- label + extend settings of a shape live together in extendData: a plain string = just the label (older drawings), an object = {t:label,l:extend left,r:extend right}
+const mcx=document.createElement('canvas').getContext('2d');
+const textW=(t,sz)=>{try{mcx.font=(sz||12)+'px "Open Sans","Segoe UI",Arial,sans-serif';return mcx.measureText(String(t)).width}catch(e){return String(t).length*7}};
+const lblOf=o=>{const e=o&&o.extendData;return typeof e==='string'?e:(e&&typeof e==='object'&&typeof e.t==='string'?e.t:'')};
+const extOf=o=>{const e=o&&o.extendData;return e&&typeof e==='object'?{l:!!e.l,r:!!e.r}:{l:false,r:false}};
+const mkExt=(t,x)=>({t:t||'',l:!!(x&&x.l),r:!!(x&&x.r)});
+const SHAPE_LBL=['segment','litRect','litCup'],TEXT_LBL=['plainText','litCallout'];
 reg('plainText',2,({coordinates:c,overlay})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:String(overlay.extendData||''),baseline:'middle'}}));
-reg('litRect',3,({coordinates:c,overlay})=>{if(c.length<2)return[];const poly={type:'polygon',attrs:{coordinates:[{x:c[0].x,y:c[0].y},{x:c[1].x,y:c[0].y},{x:c[1].x,y:c[1].y},{x:c[0].x,y:c[1].y}]}},t=overlay.extendData;
- return t?[poly,{type:'text',ignoreEvent:true,attrs:{x:(c[0].x+c[1].x)/2,y:(c[0].y+c[1].y)/2,text:String(t),align:'center',baseline:'middle'}}]:poly},{needDefaultPointFigure:false});
+// rectangle: optional label in the middle, can be extended to the left / right edge of the screen
+reg('litRect',3,({coordinates:c,overlay,bounding})=>{if(c.length<2)return[];const e=extOf(overlay),W=(bounding&&bounding.width)||1500,
+  xa=Math.min(c[0].x,c[1].x),xb=Math.max(c[0].x,c[1].x),ya=Math.min(c[0].y,c[1].y),yb=Math.max(c[0].y,c[1].y),xl=e.l?-W:xa,xr=e.r?2*W:xb,t=lblOf(overlay);
+ const poly={type:'polygon',attrs:{coordinates:[{x:xl,y:ya},{x:xr,y:ya},{x:xr,y:yb},{x:xl,y:yb}]}};
+ return t?[poly,{type:'text',ignoreEvent:true,attrs:{x:(Math.max(xl,0)+Math.min(xr,W))/2,y:(ya+yb)/2,text:t,align:'center',baseline:'middle'}}]:poly},{needDefaultPointFigure:false});
+// cup: a rounded U between the two corners you drag (drag upwards for an upside-down cup), with the same 8 handles as a rectangle
+reg('litCup',3,({coordinates:c,overlay})=>{if(c.length<2)return[];const xa=Math.min(c[0].x,c[1].x),xb=Math.max(c[0].x,c[1].x),ra=c[0].y,bt=c[1].y,xm=(xa+xb)/2,rx=(xb-xa)/2,pts=[],t=lblOf(overlay);
+ for(let i=0;i<=48;i++){const th=Math.PI*i/48;pts.push({x:xm+rx*Math.cos(th),y:ra+(bt-ra)*Math.sin(th)})}      // right rim -> bottom -> left rim
+ const poly={type:'polygon',attrs:{coordinates:pts}};
+ return t?[poly,{type:'text',ignoreEvent:true,attrs:{x:xm,y:ra+(bt-ra)*0.45,text:t,align:'center',baseline:'middle'}}]:poly},{needDefaultPointFigure:false});
+// text with a pointer: anchor 1 = the text, anchor 2 = the place it points at
+reg('litCallout',3,({coordinates:c,overlay})=>{if(c.length<1)return[];const t=lblOf(overlay),p=c[0],tw=textW(t)+18,th=24,
+ box={type:'polygon',attrs:{coordinates:[{x:p.x-tw/2,y:p.y-th/2},{x:p.x+tw/2,y:p.y-th/2},{x:p.x+tw/2,y:p.y+th/2},{x:p.x-tw/2,y:p.y+th/2}]}},txt={type:'text',attrs:{x:p.x,y:p.y,text:t,align:'center',baseline:'middle'}};
+ if(c.length<2)return[box,txt];const q=c[1],dx=q.x-p.x,dy=q.y-p.y,k=1/Math.max(Math.abs(dx)/(tw/2),Math.abs(dy)/(th/2),1e-6);
+ if(k>=1)return[box,txt];                                                                                          // the target is inside the text box
+ const s0={x:p.x+dx*k,y:p.y+dy*k},len=Math.hypot(q.x-s0.x,q.y-s0.y),vx=-(q.x-s0.x)/len,vy=-(q.y-s0.y)/len,hl=Math.min(12,len*0.6);
+ const wing=a=>({x:q.x+hl*(vx*Math.cos(a)-vy*Math.sin(a)),y:q.y+hl*(vx*Math.sin(a)+vy*Math.cos(a))});
+ return[{type:'line',attrs:{coordinates:[s0,q]}},{type:'line',attrs:{coordinates:[wing(0.45),q,wing(-0.45)]}},box,txt]});
 reg('litCircle',3,({coordinates:c})=>c.length<2?[]:{type:'circle',attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)}});
 reg('litPoly',1000,({coordinates:c})=>c.length<2?[]:{type:'line',attrs:{coordinates:c}});
-reg('litUp',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y+4,text:'\u25B2',align:'center',baseline:'top'}}));
-reg('litDown',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y-4,text:'\u25BC',align:'center',baseline:'bottom'}}));
+reg('litUp',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y-4,text:'\u25B2',align:'center',baseline:'bottom'}}));      // up arrow sits ABOVE its anchor
+reg('litDown',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y+4,text:'\u25BC',align:'center',baseline:'top'}}));        // down arrow hangs BELOW its anchor
 reg('litUsd',2,({coordinates:c})=>({type:'text',attrs:{x:c[0].x,y:c[0].y,text:'$',align:'center',baseline:'middle'}}));
 const al=({points:p})=>{if(p[1]&&p[2]&&p[1].timestamp!==undefined){p[2].timestamp=p[1].timestamp;if(p[1].dataIndex!==undefined)p[2].dataIndex=p[1].dataIndex}};
+const RR_DEFAULT=10;   // a new R:R tool starts with its target 10x the stop distance (drag the target to change it)
 reg('litRR',4,({coordinates:c,overlay})=>{if(c.length<2)return[];const P=overlay.points,x0=c[0].x,x1=c[1].x,yE=c[0].y,yS=c[1].y,hasT=c.length>2&&P[2]&&P[2].value!==undefined,
- yT=hasT?c[2].y:yE-(yS-yE)*2,E=P[0].value,S=P[1].value,T=hasT?P[2].value:E-(S-E)*2,pip=v=>(Math.abs(v)*PIP).toFixed(1),rr=(Math.abs(T-E)/(Math.abs(S-E)||1)).toFixed(2),
+ yT=hasT?c[2].y:yE-(yS-yE)*RR_DEFAULT,E=P[0].value,S=P[1].value,T=hasT?P[2].value:E-(S-E)*RR_DEFAULT,pip=v=>(Math.abs(v)*PIP).toFixed(1),rr=(Math.abs(T-E)/(Math.abs(S-E)||1)).toFixed(2),
  tx=(t,y,col)=>({type:'text',attrs:{x:(x0+x1)/2,y,text:t,align:'center',baseline:'middle'},styles:{color:col,backgroundColor:'transparent',borderSize:0,size:12},ignoreEvent:true}),
  zone=(y,col)=>({type:'polygon',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE},{x:x1,y},{x:x0,y}]},styles:{style:'fill',color:col}});
  return[zone(yT,'rgba(8,153,129,0.28)'),zone(yS,'rgba(242,54,69,0.28)'),{type:'line',attrs:{coordinates:[{x:x0,y:yE},{x:x1,y:yE}]},styles:{color:'#888',size:1}},
@@ -283,18 +350,24 @@ function altKeep(p,i){const o=p[1-i],m=p[i],q=px2([o,m]);if(!q||q.length<2||!alt
  const t=((M.x-O.x)*d.x+(M.y-O.y)*d.y)/dd,X=O.x+t*d.x,Y=O.y+t*d.y,idx=fIdx(X),v=chart.convertFromPixel([{x:X,y:Y}],{paneId:PN})[0];
  if(v&&isFinite(idx)){m.timestamp=idxToTag(idx);m.dataIndex=idx;m.value=v.value}}
 const segHook=a=>{const{points:p,performPointIndex:i}=a;if(i===undefined||p.length<2)return;if(altDown&&altBase&&altBase.i===i){altKeep(p,i);return}flat(a)};
-reg('segment',3,({coordinates:c,overlay,bounding})=>{if(c.length<2)return[];let a=c[0],b=c[1];const e=overlay.extendData;
- if(e&&typeof e==='object'&&(e.l||e.r)){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+reg('segment',3,({coordinates:c,overlay,bounding})=>{if(c.length<2)return[];let a=c[0],b=c[1];const e=extOf(overlay),lab=lblOf(overlay);
+ if(e.l||e.r){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
   if(len>0){const L=((bounding&&(bounding.width+bounding.height))||4000)*3,sg=dx>=0?1:-1,rx=dx/len*sg,ry=dy/len*sg,lf=dx>=0?a:b,rt=dx>=0?b:a;     // rx,ry = unit vector pointing left -> right
    a=e.l?{x:lf.x-rx*L,y:lf.y-ry*L}:lf;b=e.r?{x:rt.x+rx*L,y:rt.y+ry*L}:rt}}
- return{type:'line',attrs:{coordinates:[a,b]}}},{needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,performEventMoveForDrawing:segHook,performEventPressedMove:segHook});
-let altDown=false,altBase=null,cutMode=false,allSel=false;const noSnap=new Set();
+ if(!lab)return{type:'line',attrs:{coordinates:[a,b]}};
+ // label: sits on the middle of the line, and the line is interrupted around it
+ const M={x:(c[0].x+c[1].x)/2,y:(c[0].y+c[1].y)/2},len=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=(b.x-a.x)/len,ny=(b.y-a.y)/len,tw=textW(lab)+14,
+  g=Math.min(tw/2/Math.max(Math.abs(nx),1e-3),11/Math.max(Math.abs(ny),1e-3))+3,span=Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y);
+ if(g*2>span*0.92)return[{type:'line',attrs:{coordinates:[a,b]}},{type:'text',attrs:{x:M.x,y:M.y-8,text:lab,align:'center',baseline:'bottom'}}];      // line too short for a gap: label just above it
+ return[{type:'line',attrs:{coordinates:[a,{x:M.x-nx*g,y:M.y-ny*g}]}},{type:'line',attrs:{coordinates:[{x:M.x+nx*g,y:M.y+ny*g},b]}},{type:'text',attrs:{x:M.x,y:M.y,text:lab,align:'center',baseline:'middle'}}]},
+ {needDefaultXAxisFigure:true,needDefaultYAxisFigure:true,performEventMoveForDrawing:segHook,performEventPressedMove:segHook});
+let altDown=false,altBase=null,cutMode=false,allSel=false,snapLock=false;const noSnap=new Set();
 let sel=null,selN='',ctrl=false,shiftDown=false,dcol='#2962ff',drawing=null,lastDraw=0,svT=0,dragging=false,restoring=false,hist=[],hi=-1;const REG={};
 const OS=c=>({line:{color:c,size:1},polygon:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},circle:{style:'stroke_fill',color:c+'26',borderColor:c,borderSize:1},
  point:{color:c,borderColor:c,borderSize:0,radius:3,activeColor:c,activeBorderColor:c,activeBorderSize:0,activeRadius:3.5},
  text:{color:c,backgroundColor:'transparent',borderColor:'transparent',borderSize:0,size:14}});
 const G=c=>{const o=OS(c);o.text.size=22;return o},GD={litUp:'#089981',litDown:'#f23645',litUsd:'#e0a800'},SF=(n,c)=>GD[n]?G(c):OS(c);
-const saveSoon=()=>{if(restoring||dragging)return;clearTimeout(svT);svT=setTimeout(()=>saveDraw(),300)};
+const saveSoon=()=>{drawListSoon();if(restoring||dragging)return;clearTimeout(svT);svT=setTimeout(()=>saveDraw(),300)};
 function serial(){const out=[];for(const id of Object.keys(REG)){const o=REG[id];if(!chart.getOverlayById(id)){delete REG[id];continue}if(o.isDrawing())continue;
  out.push({name:o.name,points:o.points.map(normPt),styles:o.styles,extendData:o.extendData})}return JSON.stringify(out)}
 function saveDraw(noHist){if(!pair)return;try{const j=serial();LS.setItem('lit_draw_'+baseOf(pair),j);
@@ -307,7 +380,7 @@ function undo(){clearTimeout(svT);if(drawing){const id=drawing;drawing=null;try{
  if(!dragging)saveDraw();if(hi>0){hi--;applyHist();st('Undo')}}
 function redo(){clearTimeout(svT);if(drawing)return;if(!dragging)saveDraw();if(hi<hist.length-1){hi++;applyHist();st('Redo')}}
 function restoreDraw(){restoring=true;try{for(const d of JSON.parse(LS.getItem('lit_draw_'+baseOf(pair))||'[]'))ovl(d)}catch(e){}restoring=false;histReset()}
-function ovl(o){const fresh=!o.points;if(o.points)o.points=o.points.map(normPt);o.styles=o.styles||SF(o.name,dcol);o.mode=o.mode||(ctrl?'strong_magnet':'normal');
+function ovl(o){const fresh=!o.points;if(o.points)o.points=o.points.map(normPt);o.styles=o.styles||SF(o.name,dcol);o.mode=o.mode||(snapOn()?'strong_magnet':'normal');
  o.onRightClick=()=>true;
  o.onSelected=e=>{sel=e.overlay.id;selN=e.overlay.name;allSel=false;updLbl();return true};o.onDeselected=e=>{if(sel===e.overlay.id)sel=null;updLbl();return true};
  o.onClick=e=>{if(ctrl&&dupOk())dup(e.overlay);return true};
@@ -318,16 +391,16 @@ function ovl(o){const fresh=!o.points;if(o.points)o.points=o.points.map(normPt);
   return true};
  o.onDrawEnd=e=>{drawing=null;lastDraw=Date.now();$('snp').style.display='none';const id=e.overlay.id;setTimeout(()=>fixOv(id),0);saveSoon();return true};
  o.onPressedMoveEnd=e=>{dragging=false;$('snp').style.display='none';altBase=null;noSnap.delete(e.overlay.id);magnet();const id=e.overlay.id;setTimeout(()=>fixOv(id),0);saveSoon();return true};
- o.onRemoved=e=>{delete REG[e.overlay.id];saveSoon();return true};
+ o.onRemoved=e=>{delete REG[e.overlay.id];if(lsel===e.overlay.id)lsel=null;saveSoon();return true};
  const id=chart.createOverlay(o),ins=id?chart.getOverlayById(id):null;if(ins)REG[id]=ins;
  // a fast second click is read by the library as a double-click, which cancels the line: treat it as a normal click instead
  if(ins&&fresh){sel=null;updLbl();drawing=id;if(o.name!=='litPoly')ins.forceComplete=function(){this.nextStep()}}
- if(ins&&!fresh){if(ins.isDrawing())ins.currentStep=-1;saveSoon()}return id}
+ if(ins&&!fresh){if(ins.isDrawing())ins.currentStep=-1;saveSoon()}drawListSoon();return id}
 let lastDup=0;const dupOk=()=>!drawing&&Date.now()-lastDraw>600&&Date.now()-lastDup>600;   // Ctrl+click copies a shape, but never while drawing a new one and never twice for one click
-function dup(v){lastDup=Date.now();const ed=v.extendData&&typeof v.extendData==='object'?JSON.parse(JSON.stringify(v.extendData)):v.extendData;
- ovl({name:v.name,points:v.points.map(normPt),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:ed,lock:false,mode:'normal'})}
-function magnet(){if(!ctrl)$('snp').style.display='none';else if(lastMouse)showSnap(lastMouse.x,lastMouse.y);const m=ctrl?'strong_magnet':'normal';for(const id of Object.keys(REG)){if(noSnap.has(id))continue;const ins=chart.getOverlayById(id);if(ins)ins.mode=m}}
-function tool(n){const o={name:n};if(n==='plainText'){const t=prompt('Text:');if(!t)return;o.extendData=t}
+function dup(v,shift){lastDup=Date.now();const ed=v.extendData&&typeof v.extendData==='object'?JSON.parse(JSON.stringify(v.extendData)):v.extendData;
+ return ovl({name:v.name,points:v.points.map(normPt).map(p=>shift&&p.timestamp?{...p,timestamp:p.timestamp+shift}:p),styles:JSON.parse(JSON.stringify(v.styles||SF(v.name,dcol))),extendData:ed,lock:false,mode:'normal'})}
+function magnet(){if(!snapOn())$('snp').style.display='none';else if(lastMouse)showSnap(lastMouse.x,lastMouse.y);const m=snapOn()?'strong_magnet':'normal';for(const id of Object.keys(REG)){if(noSnap.has(id))continue;const ins=chart.getOverlayById(id);if(ins)ins.mode=m}}
+function tool(n){const o={name:n};if(n==='plainText'||n==='litCallout'){const t=prompt(n==='litCallout'?'Text for the pointer:':'Text:');if(!t)return;o.extendData=t}
  if(GD[n])o.styles=G(GD[n]);if(!ovl(o))st('Tool "'+n+'" is not available.')}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
 $('ddb').onclick=e=>{e.stopPropagation();$('ddm').classList.toggle('open')};addEventListener('click',()=>$('ddm').classList.remove('open'));
@@ -341,11 +414,11 @@ $('sws').onclick=e=>{const i=e.target.closest('i');if(!i)return;const c=SWS[+i.d
 $('sws').oncontextmenu=e=>{const i=e.target.closest('i');if(!i)return;e.preventDefault();SWS.splice(+i.dataset.i,1);saveSws()};
 drawSws();
 // ---------- Ctrl snap marker: shows exactly where the next point will snap ----------
-let lastMouse=null;
+let lastMouse=null;const snapOn=()=>ctrl||snapLock;     // Ctrl held, or the on-screen Snap button switched on
 function snapTarget(x,y){const L=chart.getDataList();if(!L.length)return null;const i=Math.max(0,Math.min(L.length-1,Math.round(fIdx(x)))),k=L[i],c=chart.convertFromPixel([{x,y}],{paneId:PN})[0];if(!k||!c)return null;
  let best=null,bd=1e18;for(const f of['open','high','low','close']){const d=Math.abs(k[f]-c.value);if(d<bd){bd=d;best=k[f]}}
  const p=chart.convertToPixel([{timestamp:idxToTag(i),value:best}],{paneId:PN})[0];return p&&isFinite(p.x)&&isFinite(p.y)?{x:p.x,y:p.y,v:best}:null}
-function showSnap(x,y){const m=$('snp');if(!ctrl||!(drawing||dragging||hdrag)){m.style.display='none';return}const t=snapTarget(x,y);if(!t){m.style.display='none';return}
+function showSnap(x,y){const m=$('snp');if(!snapOn()||!(drawing||dragging||hdrag)){m.style.display='none';return}const t=snapTarget(x,y);if(!t){m.style.display='none';return}
  const Z=chart.getSize(PN,'main')||{left:0,top:0};m.style.display='block';m.style.left=(t.x+Z.left)+'px';m.style.top=(t.y+Z.top)+'px'}
 $('chart').addEventListener('mousemove',e=>{const r=$('chart').getBoundingClientRect();lastMouse={x:e.clientX-r.left,y:e.clientY-r.top};showSnap(lastMouse.x,lastMouse.y)},true);
 // ---------- floating panel (trendline / rectangle / text) ----------
@@ -354,51 +427,65 @@ $('hs').innerHTML=HD.map(h=>'<i class="rh" data-h="'+h[0]+'" style="cursor:'+CUR
 const colorOf=o=>{const t=o.styles||{},c=(t.line&&t.line.color)||(t.polygon&&(t.polygon.borderColor||t.polygon.color))||(t.text&&t.text.color);return/^#[0-9a-f]{6}$/i.test(c||'')?c:null};
 const curOv=()=>{const o=sel&&REG[sel]?chart.getOverlayById(sel):null;return o&&!drawing&&!o.isDrawing()?o:null};   // never while a tool is active / a shape is being drawn
 function updPanel(){$('rrj').style.display=sel&&selN==='litRR'?'':'none';const o=curOv(),n=o&&o.name;
- $('ptxt').style.display=n==='litRect'||n==='plainText'?'':'none';$('pext').style.display=$('pcut').style.display=n==='segment'?'':'none';$('pextm').classList.remove('open');
- if(!o)return;$('ptxt').value=typeof o.extendData==='string'?o.extendData:'';$('ptxt').placeholder=n==='plainText'?'Text':'Label';
- const c=colorOf(o);if(c)$('pcol').value=c;const e=(o.extendData&&typeof o.extendData==='object')?o.extendData:{};
+ const hasLbl=SHAPE_LBL.includes(n)||TEXT_LBL.includes(n),hasExt=n==='segment'||n==='litRect';
+ $('ptxt').style.display=hasLbl?'':'none';$('pext').style.display=$('pcut').style.display=hasExt?'':'none';$('pextm').classList.remove('open');
+ if(!o)return;$('ptxt').value=lblOf(o);$('ptxt').placeholder=TEXT_LBL.includes(n)?'Text':'Label';
+ const c=colorOf(o);if(c)$('pcol').value=c;const e=extOf(o);
  $('pextm').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!e[b.dataset.e]))}
 function updLbl(){updPanel()}
 function placePanel(){const fp=$('fp'),hs=$('hs'),o=curOv(),n=o&&o.name;
- if(!o||!(n==='segment'||n==='litRect'||n==='plainText')||cutMode||allSel){fp.style.display='none';hs.style.display='none';return}
+ if(!o||n==='litRR'||cutMode||allSel){fp.style.display='none';hs.style.display='none';return}
  const q=px2(o.points);if(!q||!q.length||q.some(p=>!isFinite(p.x)||!isFinite(p.y))){fp.style.display='none';hs.style.display='none';return}
  const Z=chart.getSize(PN,'main')||{left:0,top:0};let x1=1e9,x2=-1e9,y1=1e9,y2=-1e9;for(const p of q){x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)}
  const W=$('wrap').clientWidth,H=$('wrap').clientHeight;fp.style.display='flex';const w=fp.offsetWidth,h=fp.offsetHeight;
  let L=(x1+x2)/2+Z.left-w/2,T=y1+Z.top-h-14;if(T<4)T=y2+Z.top+14;
  fp.style.left=Math.max(4,Math.min(L,W-w-75))+'px';fp.style.top=Math.max(4,Math.min(T,H-h-30))+'px';
- if(n==='litRect'){hs.style.display='block';HD.forEach((d,i)=>{const e=hs.children[i];e.style.display='block';e.style.left=(x1+(x2-x1)*d[1]+Z.left)+'px';e.style.top=(y1+(y2-y1)*d[2]+Z.top)+'px'})}else hs.style.display='none'}
+ if(n==='litRect'||n==='litCup'){hs.style.display='block';HD.forEach((d,i)=>{const e=hs.children[i];e.style.display='block';e.style.left=(x1+(x2-x1)*d[1]+Z.left)+'px';e.style.top=(y1+(y2-y1)*d[2]+Z.top)+'px'})}else hs.style.display='none'}
 $('pcol').oninput=e=>{$('col').value=e.target.value;$('col').oninput({target:{value:e.target.value}})};
-$('ptxt').oninput=e=>{if(sel){chart.overrideOverlay({id:sel,extendData:e.target.value});saveSoon();dirty=1}};
+$('ptxt').oninput=e=>{const o=curOv();if(!o)return;const v=e.target.value;chart.overrideOverlay({id:sel,extendData:TEXT_LBL.includes(o.name)?v:mkExt(v,extOf(o))});saveSoon();dirty=1};
 $('ptxt').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur()};
 $('pdel').onclick=()=>{if(sel){chart.removeOverlay({id:sel});sel=null;updLbl();saveSoon()}};
 $('pextb').onclick=e=>{e.stopPropagation();$('pextm').classList.toggle('open')};
-$('pextm').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');const o=curOv();if(!b||!o)return;const x=Object.assign({l:false,r:false},o.extendData&&typeof o.extendData==='object'?o.extendData:{});
- x[b.dataset.e]=!x[b.dataset.e];chart.overrideOverlay({id:sel,extendData:x});updPanel();$('pextm').classList.add('open');saveSoon();dirty=1};
+$('pextm').onclick=e=>{e.stopPropagation();const b=e.target.closest('button'),o=curOv();if(!b||!o)return;const x=extOf(o);x[b.dataset.e]=!x[b.dataset.e];
+ chart.overrideOverlay({id:sel,extendData:mkExt(lblOf(o),x)});updPanel();$('pextm').classList.add('open');saveSoon();dirty=1};
 addEventListener('click',()=>$('pextm').classList.remove('open'));
 // rectangle: drag any of the 8 handles (4 corners + 4 edge middles)
 let hdrag=null;
-$('hs').addEventListener('pointerdown',e=>{const h=e.target.dataset&&e.target.dataset.h,o=curOv();if(!h||!o||o.name!=='litRect')return;e.preventDefault();e.stopPropagation();try{e.target.setPointerCapture(e.pointerId)}catch(x){}
+$('hs').addEventListener('pointerdown',e=>{const h=e.target.dataset&&e.target.dataset.h,o=curOv();if(!h||!o||!(o.name==='litRect'||o.name==='litCup'))return;e.preventDefault();e.stopPropagation();try{e.target.setPointerCapture(e.pointerId)}catch(x){}
  const q=px2(o.points),P=o.points.map(normPt),ix=q[0].x<=q[1].x?0:1,iy=q[0].y<=q[1].y?0:1;      // which stored point holds the left / top side
- hdrag={h,id:sel,x1:q[ix].x,x2:q[1-ix].x,y1:q[iy].y,y2:q[1-iy].y,t1:P[ix].timestamp,t2:P[1-ix].timestamp,v1:P[iy].value,v2:P[1-iy].value};dragging=true});
+ hdrag={h,id:sel,x1:q[ix].x,x2:q[1-ix].x,y1:q[iy].y,y2:q[1-iy].y,t1:P[ix].timestamp,t2:P[1-ix].timestamp,v1:P[iy].value,v2:P[1-iy].value,flip:o.name==='litCup'&&P[0].value<P[1].value};dragging=true});
 // Ctrl = magnet: a moved side snaps to the candle under the mouse (time -> candle centre, price -> its nearest open/high/low/close). Untouched sides keep their exact values.
-$('hs').addEventListener('pointermove',e=>{const d=hdrag;if(!d)return;const r=$('chart').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=d.h,snap=ctrl||e.ctrlKey,L=chart.getDataList();
- const mv={x1:h.includes('w'),x2:h.includes('e'),y1:h.includes('n'),y2:h.includes('s')};
+$('hs').addEventListener('pointermove',e=>{const d=hdrag;if(!d)return;const r=$('chart').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=d.h,snap=snapOn()||e.ctrlKey,L=chart.getDataList();
+ const mv={x1:h.includes('w'),x2:h.includes('e'),y1:h.includes('n'),y2:h.includes('s')},edgeY=(h==='n'||h==='s');
  if(mv.x1)d.x1=x;if(mv.x2)d.x2=x;if(mv.y1)d.y1=y;if(mv.y2)d.y2=y;
- const bar=X=>L[Math.max(0,Math.min(L.length-1,Math.round(fIdx(X))))];
- const T=(X,m,old)=>{if(!m)return old;let i=fIdx(X);if(snap&&L.length)i=Math.max(0,Math.min(L.length-1,Math.round(i)));return idxToTag(i)};
- const V=(Y,X,m,old)=>{if(!m)return old;let v=chart.convertFromPixel([{x:X,y:Y}],{paneId:PN})[0].value;
-  if(snap&&L.length){const k=bar(X);if(k){let bd=1e18;for(const f of['open','high','low','close']){const dd=Math.abs(k[f]-v);if(dd<bd){bd=dd;v=k[f]}}}}return v};
- lastMouse={x,y};showSnap(x,y);const t1=T(d.x1,mv.x1,d.t1),t2=T(d.x2,mv.x2,d.t2),v1=V(d.y1,d.x1,mv.y1,d.v1),v2=V(d.y2,d.x2,mv.y2,d.v2);
- ovr({id:d.id,points:[{timestamp:t1,value:v1},{timestamp:t2,value:v2}]});dirty=1});
+ const OHLC=['open','high','low','close'],ci=i=>Math.max(0,Math.min(L.length-1,i)),pxv=(X,Y)=>chart.convertFromPixel([{x:X,y:Y}],{paneId:PN})[0].value;
+ const nearest=(k,v)=>{let best=v,bd=1e18;for(const f of OHLC){const dd=Math.abs(k[f]-v);if(dd<bd){bd=dd;best=k[f]}}return best};
+ let ring=null;                                                                          // where the orange ring should sit while snapping
+ const T=(X,m,old)=>{if(!m)return old;let i=fIdx(X);if(snap&&L.length)i=ci(Math.round(i));return idxToTag(i)};
+ const V=(Y,m,old)=>{if(!m)return old;const v=pxv(x,Y);if(!snap||!L.length)return v;
+  if(edgeY){                                                                             // top/bottom edge: nearest candle level among the candles the rectangle spans (sideways drift of the mouse does not matter)
+   const i1=ci(Math.round(fIdx(Math.min(d.x1,d.x2)))),i2=ci(Math.round(fIdx(Math.max(d.x1,d.x2)))),from=i1,to=Math.min(i2,i1+4000);let best=v,bd=1e18,bi=i1;
+   for(let i=from;i<=to;i++){const k=L[i];if(!k)continue;for(const f of OHLC){const dd=Math.abs(k[f]-v);if(dd<bd){bd=dd;best=k[f];bi=i}}}
+   ring={i:bi,v:best};return best}
+  const k=L[ci(Math.round(fIdx(x)))];return k?nearest(k,v):v};                           // corner: the candle under the mouse (same as the ring)
+ const t1=T(d.x1,mv.x1,d.t1),t2=T(d.x2,mv.x2,d.t2),v1=V(d.y1,mv.y1,d.v1),v2=V(d.y2,mv.y2,d.v2);
+ lastMouse={x,y};
+ if(ring){const p=chart.convertToPixel([{timestamp:idxToTag(ring.i),value:ring.v}],{paneId:PN})[0],Z=chart.getSize(PN,'main')||{left:0,top:0},m=$('snp');if(p&&isFinite(p.x)){m.style.display='block';m.style.left=(p.x+Z.left)+'px';m.style.top=(p.y+Z.top)+'px'}}
+ else showSnap(x,y);
+ ovr({id:d.id,points:d.flip?[{timestamp:t1,value:v2},{timestamp:t2,value:v1}]:[{timestamp:t1,value:v1},{timestamp:t2,value:v2}]});dirty=1});
 const endHd=()=>{if(!hdrag)return;hdrag=null;dragging=false;$('snp').style.display='none';saveSoon()};$('hs').addEventListener('pointerup',endHd);$('hs').addEventListener('pointercancel',endHd);
 // cut: click the scissors, then click on the chart where the line should end
 function endCut(){cutMode=false;$('chart').style.cursor='';updPanel()}
-$('pcut').onclick=()=>{if(!curOv())return;cutMode=true;st('Cut: click on the chart where the trendline should end (Esc cancels)');$('chart').style.cursor='crosshair'};
-function doCut(clientX){const o=curOv();if(!o||o.name!=='segment')return;const x=clientX-$('chart').getBoundingClientRect().left,q=px2(o.points);if(!q||q.length<2||Math.abs(q[1].x-q[0].x)<1)return;
- const A=q[0],B=q[1],y=A.y+(x-A.x)*(B.y-A.y)/(B.x-A.x),leftIsA=A.x<=B.x,side=x<(A.x+B.x)/2?'l':'r',mv=side==='l'?(leftIsA?0:1):(leftIsA?1:0);   // the end nearer to the click moves to it
- const v=chart.convertFromPixel([{x,y}],{paneId:PN})[0],pts=o.points.map(normPt);pts[mv]={timestamp:idxToTag(fIdx(x)),value:v.value};
- const e=Object.assign({l:false,r:false},o.extendData&&typeof o.extendData==='object'?o.extendData:{});e[side]=false;
- ovr({id:sel,points:pts,extendData:e});saveSoon();dirty=1;st('Line cut')}
+$('pcut').onclick=()=>{if(!curOv())return;cutMode=true;st('Cut: click on the chart where it should end (Esc cancels)');$('chart').style.cursor='crosshair'};
+function doCut(clientX){const o=curOv();if(!o||!(o.name==='segment'||o.name==='litRect'))return;const x=clientX-$('chart').getBoundingClientRect().left,q=px2(o.points);if(!q||q.length<2)return;
+ const pts=o.points.map(normPt),ex=extOf(o);let side;
+ if(o.name==='litRect'){                                             // the vertical edge nearer to the click moves to it
+  const xl=Math.min(q[0].x,q[1].x),xr=Math.max(q[0].x,q[1].x),leftIsA=q[0].x<=q[1].x;if(xr-xl<1)return;side=x<(xl+xr)/2?'l':'r';
+  const mv=side==='l'?(leftIsA?0:1):(leftIsA?1:0);pts[mv]={timestamp:idxToTag(fIdx(x)),value:pts[mv].value}}
+ else{                                                               // trendline: the end nearer to the click moves onto the line at that point
+  if(Math.abs(q[1].x-q[0].x)<1)return;const A=q[0],B=q[1],y=A.y+(x-A.x)*(B.y-A.y)/(B.x-A.x),leftIsA=A.x<=B.x;side=x<(A.x+B.x)/2?'l':'r';
+  const mv=side==='l'?(leftIsA?0:1):(leftIsA?1:0),v=chart.convertFromPixel([{x,y}],{paneId:PN})[0];pts[mv]={timestamp:idxToTag(fIdx(x)),value:v.value}}
+ ex[side]=false;ovr({id:sel,points:pts,extendData:mkExt(lblOf(o),ex)});saveSoon();dirty=1;st(o.name==='litRect'?'Rectangle cut':'Line cut')}
 let cutSwallow=0;
 $('chart').addEventListener('mousedown',e=>{if(cutMode&&e.button===0){e.preventDefault();e.stopPropagation();cutSwallow=Date.now();doCut(e.clientX);endCut();return}if(allSel){allSel=false;st('')}},true);
 $('chart').addEventListener('click',e=>{if(Date.now()-cutSwallow<500){e.preventDefault();e.stopPropagation()}},true);
@@ -406,11 +493,26 @@ $('chart').addEventListener('click',e=>{if(Date.now()-cutSwallow<500){e.preventD
 function selectAll(){const n=Object.keys(REG).length;if(!n){st('No drawings');return}allSel=true;sel=null;updLbl();st(n+' drawing'+(n>1?'s':'')+' selected - press Delete to remove them all (Esc cancels)')}
 function deleteAll(){const n=Object.keys(REG).length;chart.removeOverlay();for(const k of Object.keys(REG))delete REG[k];sel=null;allSel=false;updLbl();saveSoon();st('Deleted '+n+' drawing'+(n===1?'':'s')+' (Ctrl+Z brings them back)')}
 $('delall').onclick=()=>{const n=Object.keys(REG).length;if(!n){st('No drawings');return}if(confirm('Delete all '+n+' drawings?\n(Ctrl+Z brings them back)'))deleteAll()};
-// polyline: right-click finishes it
-$('chart').addEventListener('contextmenu',e=>{const os=chart.getChartStore().getOverlayStore(),info=os.getProgressInstanceInfo();if(!info)return;const a=info.instance;if(a.name!=='litPoly'||!a.isDrawing())return;
- e.preventDefault();e.stopPropagation();a.points.length=Math.min(a.points.length,Math.max(0,a.currentStep-1));   // drop the point that follows the mouse
+// polyline: right-click (or the Finish button on a phone) finishes it
+function finishPoly(){const os=chart.getChartStore().getOverlayStore(),info=os.getProgressInstanceInfo();if(!info)return false;const a=info.instance;if(a.name!=='litPoly'||!a.isDrawing())return false;
+ a.points.length=Math.min(a.points.length,Math.max(0,a.currentStep-1));   // drop the point that follows the mouse
  const id=a.id,few=a.points.length<2;a.forceComplete();os.progressInstanceComplete();drawing=null;lastDraw=Date.now();
- if(few){try{chart.removeOverlay({id})}catch(x){}}else{setTimeout(()=>fixOv(id),0)}saveSoon();dirty=1},true);
+ if(few){try{chart.removeOverlay({id})}catch(x){}}else{setTimeout(()=>fixOv(id),0)}saveSoon();dirty=1;return true}
+$('chart').addEventListener('contextmenu',e=>{if(finishPoly()){e.preventDefault();e.stopPropagation()}},true);
+// cancel whatever is in progress (a drawing, a cut, a select-all)
+function cancelDraw(){let did=false;if(cutMode){endCut();did=true}if(allSel){allSel=false;did=true}
+ const info=chart.getChartStore().getOverlayStore().getProgressInstanceInfo();
+ if(info){const id=info.instance.id;try{chart.removeOverlay({id})}catch(e){}delete REG[id];drawing=null;$('snp').style.display='none';did=true}
+ else if(!did&&sel){sel=null;updLbl()}
+ st(did?'Cancelled':'')}
+// ---------- on-screen buttons (phone / tablet) ----------
+$('mgb').onclick=()=>{snapLock=!snapLock;$('mgb').classList.toggle('on',snapLock);magnet();st(snapLock?'Snap ON: points jump to the nearest candle high / low / open / close':'Snap off')};
+$('mfin').onclick=()=>{if(!finishPoly())st('Finish: nothing to finish (it ends a polyline)')};
+$('mcan').onclick=cancelDraw;
+$('mnb').onclick=()=>$('b1').click();$('mpl').onclick=()=>$('pl').click();
+new MutationObserver(()=>{$('mpl').textContent=$('pl').textContent}).observe($('pl'),{childList:true,characterData:true,subtree:true});
+$('pdup').onclick=()=>{const o=curOv();if(!o)return;const id=dup(o,wMs()*2);if(id){sel=id;selN=o.name;updLbl()}};     // copy appears 2 candles to the right, already selected
+const fitBar=()=>document.documentElement.style.setProperty('--bh',$('bar').offsetHeight+'px');addEventListener('resize',fitBar);fitBar();
 // chartshot: composites every canvas of the chart area and stamps symbol + backtest day on it
 async function shot(){if(!pair||!N){st('Nothing to capture yet');return}
  const wrap=$('wrap'),r=wrap.getBoundingClientRect(),d=window.devicePixelRatio||1,cv=document.createElement('canvas');cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);
@@ -440,6 +542,130 @@ function saveStateSoon(){clearTimeout(stT);stT=setTimeout(saveState,800)}
 const flushState=()=>{saveState();LS.flush()};
 addEventListener('pagehide',flushState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushState()});
 let START_DONE=false;
+
+// ---------- measure tool: Shift + drag (or Shift+click, move, click). Disappears on the next click anywhere ----------
+let meas=null,measArm=false;                                       // meas={a,b:{t:tag,v:price},phase:'drag'|'second'|'done',x0,y0}
+const measEl=$('meas'),esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function measPt(x,y){const L=chart.getDataList();let idx=fIdx(x),v=chart.convertFromPixel([{x,y}],{paneId:PN})[0].value;
+ if(snapOn()&&L.length){const t=snapTarget(x,y);idx=Math.max(0,Math.min(L.length-1,Math.round(idx)));if(t)v=t.v}                       // Ctrl / Snap: wick to wick
+ return{t:idxToTag(idx),v}}
+const chartXY=(cx,cy)=>{const r=$('chart').getBoundingClientRect();return{x:cx-r.left,y:cy-r.top}};
+function measStart(cx,cy){const p=chartXY(cx,cy);meas={a:measPt(p.x,p.y),b:measPt(p.x,p.y),phase:'drag',x0:p.x,y0:p.y};measArm=false;$('mmeas').classList.remove('on');measEl.style.display='block'}
+function measMove(cx,cy){if(!meas||meas.phase==='done')return;const p=chartXY(cx,cy);meas.b=measPt(p.x,p.y)}
+function measEnd(cx,cy){if(!meas)return;const p=chartXY(cx,cy);meas.b=measPt(p.x,p.y);
+ if(meas.phase==='drag'){meas.phase=Math.hypot(p.x-meas.x0,p.y-meas.y0)>4?'done':'second';if(meas.phase==='second')st('Measure: move, then click where it should end')}
+ else if(meas.phase==='second')meas.phase='done'}
+function clearMeas(){meas=null;measEl.style.display='none'}
+function measText(){const a=meas.a,b=meas.b,d=Math.abs(b.v-a.v),pips=d*PIP,up=b.v>=a.v,sgn=up?'+':'\u2212';
+ const bars=Math.round(Math.abs(tagToIdx(b.t)-tagToIdx(a.t))),mins=Math.round(Math.abs(b.t-a.t)/6e4),dur=mins>=1440?Math.floor(mins/1440)+'d '+Math.floor(mins%1440/60)+'h':mins>=60?Math.floor(mins/60)+'h '+(mins%60)+'m':mins+'m';
+ const l1=PKIND==='index'?sgn+pips.toFixed(1)+' points':sgn+pips.toFixed(1)+' pips ('+Math.round(pips*10).toLocaleString()+' pipettes)';
+ return l1+'\n'+bars+' bars \u00b7 '+dur+' \u00b7 '+(d/(Math.abs(a.v)||1)*100).toFixed(2)+'%'}
+function placeMeas(){if(!meas){return}const q=chart.convertToPixel([{timestamp:meas.a.t,value:meas.a.v},{timestamp:meas.b.t,value:meas.b.v}],{paneId:PN});
+ if(!q||q.length<2||q.some(p=>!isFinite(p.x)||!isFinite(p.y))){measEl.style.display='none';return}
+ const Z=chart.getSize(PN,'main')||{left:0,top:0},x1=Math.min(q[0].x,q[1].x)+Z.left,x2=Math.max(q[0].x,q[1].x)+Z.left,y1=Math.min(q[0].y,q[1].y)+Z.top,y2=Math.max(q[0].y,q[1].y)+Z.top;
+ measEl.style.display='block';const box=measEl.querySelector('.mbox'),up=meas.b.v>=meas.a.v;box.className='mbox '+(up?'up':'dn');
+ Object.assign(box.style,{left:x1+'px',top:y1+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'});
+ const A=measEl.querySelector('.ma'),Bd=measEl.querySelector('.mb');A.style.left=(q[0].x+Z.left)+'px';A.style.top=(q[0].y+Z.top)+'px';Bd.style.left=(q[1].x+Z.left)+'px';Bd.style.top=(q[1].y+Z.top)+'px';
+ const lab=measEl.querySelector('.ml');lab.textContent=measText();const W=$('wrap').clientWidth,H=$('wrap').clientHeight;
+ const lx=Math.max(90,Math.min((x1+x2)/2,W-170));lab.style.left=lx+'px';lab.style.top=(y2+8+lab.offsetHeight>H-6?Math.max(4,y1-lab.offsetHeight-8):y2+8)+'px'}
+// Shift + press on the chart starts it (not while a drawing tool is active); the press never reaches the chart, so it cannot move a shape
+$('chart').addEventListener('mousedown',e=>{if(e.button!==0)return;
+ if(meas&&meas.phase==='second'){e.preventDefault();e.stopPropagation();measEnd(e.clientX,e.clientY);return}
+ if((e.shiftKey||measArm)&&!drawing&&!cutMode&&!hdrag){e.preventDefault();e.stopPropagation();measStart(e.clientX,e.clientY)}},true);
+addEventListener('mousedown',e=>{if(meas&&meas.phase==='done')clearMeas();else if(meas&&meas.phase==='second'&&!$('chart').contains(e.target))clearMeas()},true);   // any click anywhere else removes it
+addEventListener('mousemove',e=>{if(meas&&meas.phase!=='done')measMove(e.clientX,e.clientY)});
+addEventListener('mouseup',e=>{if(meas&&meas.phase==='drag')measEnd(e.clientX,e.clientY)});
+// touch: tap "Measure" on the action bar, then drag
+$('chart').addEventListener('touchstart',e=>{const t=e.touches[0];if(!t)return;if(measArm&&!drawing){e.preventDefault();e.stopPropagation();measStart(t.clientX,t.clientY)}},{capture:true,passive:false});
+$('chart').addEventListener('touchmove',e=>{if(meas&&meas.phase==='drag'){const t=e.touches[0];if(t){e.preventDefault();e.stopPropagation();measMove(t.clientX,t.clientY)}}},{capture:true,passive:false});
+addEventListener('touchend',e=>{const t=e.changedTouches&&e.changedTouches[0];if(meas&&meas.phase==='drag'&&t){measEnd(t.clientX,t.clientY);if(meas&&meas.phase==='second')meas.phase='done'}},true);
+addEventListener('touchstart',e=>{if(meas&&meas.phase==='done'&&!(measArm))clearMeas()},{capture:true,passive:true});
+$('mmeas').onclick=()=>{measArm=!measArm;$('mmeas').classList.toggle('on',measArm);st(measArm?'Measure: drag on the chart from one price to another':'')};
+// ---------- drawings panel: every drawing in one list, double-click to go to it ----------
+const DNAMES={segment:'Trendline',litCup:'Cup',litCallout:'Text + pointer',litRect:'Rectangle',litCircle:'Circle',litPoly:'Polyline',plainText:'Text',verticalStraightLine:'Time marker',horizontalStraightLine:'Price line',litRR:'R:R',litUp:'Arrow up',litDown:'Arrow down',litUsd:'Dollar sign'};
+let lsel=null,dlT=0;
+function drawInfo(id){const o=chart.getOverlayById(id);if(!o||!o.points||!o.points.length)return null;
+ const P=o.points.map(normPt),ts=P.map(p=>p.timestamp).filter(t=>t!==undefined),vs=o.points.map(p=>p.value).filter(v=>typeof v==='number'&&isFinite(v));
+ return{id,name:o.name,label:lblOf(o),color:colorOf(o)||'#8a8f98',t:ts.length?Math.min(...ts):0,vmin:vs.length?Math.min(...vs):NaN,vmax:vs.length?Math.max(...vs):NaN}}
+function renderDrawList(){if(!document.body.classList.contains('lopen'))return;
+ const q=$('lsearch').value.trim().toLowerCase(),all=Object.keys(REG).map(drawInfo).filter(Boolean).sort((a,b)=>a.t-b.t),
+  items=all.filter(d=>!q||((DNAMES[d.name]||d.name)+' '+d.label).toLowerCase().includes(q));
+ $('lcount').textContent=all.length?'('+all.length+')':'';
+ $('llist').innerHTML=items.length?items.map(d=>{const nm=(DNAMES[d.name]||d.name)+(d.label?' \u00b7 '+d.label:''),when=d.t?fmtD(d.t-7,true):'',pr=isFinite(d.vmin)?(d.vmin===d.vmax?d.vmin.toFixed(PREC):d.vmin.toFixed(PREC)+' \u2013 '+d.vmax.toFixed(PREC)):'';
+  return '<div class="di'+(d.id===lsel?' sel':'')+'" data-id="'+d.id+'"><i class="dot" style="background:'+d.color+'"></i><div class="t"><b>'+esc(nm)+'</b><small>'+esc(when)+(pr?' \u00b7 '+pr:'')+'</small></div><button data-go="1" title="Go to it">go</button><button data-del="1" title="Delete">\u2715</button></div>'}).join(''):'<div class="lempty">'+(all.length?'Nothing matches your search.':'No drawings yet. Draw something and it shows up here.')+'</div>'}
+const drawListSoon=()=>{if(!document.body.classList.contains('lopen'))return;clearTimeout(dlT);dlT=setTimeout(renderDrawList,120)};
+function centerOn(idx){const Wd=(chart.getSize(PN,'main')||{width:1000}).width,cx=Wd/2,xAt=()=>chart.convertToPixel([{timestamp:idxToTag(idx),value:0}],{paneId:PN})[0].x;
+ chart.scrollToDataIndex(Math.round(idx));let x=xAt();chart.scrollByDistance(cx-x);const x2=xAt();if(Math.abs(x2-cx)>Math.abs(x-cx)+1)chart.scrollByDistance(-2*(cx-x));dirty=1}
+function goToDrawing(id){const o=chart.getOverlayById(id);if(!o||!o.points||!o.points.length)return;
+ const P=o.points.map(normPt).filter(p=>p.timestamp!==undefined);if(!P.length)return;const tmin=Math.min(...P.map(p=>p.timestamp)),tmax=Math.max(...P.map(p=>p.timestamp));let note='';
+ const L0=chart.getDataList();if(L0.length&&tmax<L0[0].timestamp){                                  // older than the candles loaded on this timeframe -> use a bigger timeframe
+  const order=['1M','5M','15M','1H','4H','D','W'],tf0=tf;let reached=false;
+  for(let i=order.indexOf(tf)+1;i<order.length;i++){setTf(order[i]);const L=chart.getDataList();if(L.length&&tmax>=L[0].timestamp){note=' (switched to '+order[i]+' to reach it)';reached=true;break}}
+  if(!reached){setTf(tf0);st('That drawing is older than the price data you have, so it cannot be shown');return}}
+ centerOn((tagToIdx(tmin)+tagToIdx(tmax))/2);
+ sel=id;selN=o.name;allSel=false;lsel=id;updLbl();renderDrawList();flashDrawing(id);st('Went to: '+(DNAMES[o.name]||o.name)+note)}
+function flashDrawing(id){const o=chart.getOverlayById(id),fl=$('fl');if(!o)return;const q=px2(o.points);if(!q||!q.length||q.some(p=>!isFinite(p.x)||!isFinite(p.y)))return;
+ const Z=chart.getSize(PN,'main')||{left:0,top:0};let x1=1e9,x2=-1e9,y1=1e9,y2=-1e9;for(const p of q){x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)}
+ fl.style.setProperty('--fx',((x1+x2)/2+Z.left)+'px');fl.style.setProperty('--fy',((y1+y2)/2+Z.top)+'px');fl.style.setProperty('--fw',Math.max(46,x2-x1+22)+'px');fl.style.setProperty('--fh',Math.max(46,y2-y1+22)+'px');
+ fl.style.display='block';fl.classList.remove('go');void fl.offsetWidth;clearTimeout(flashDrawing.t);flashDrawing.t=setTimeout(()=>{fl.style.display='none'},2000)}
+function lToggle(on){document.body.classList.toggle('lopen',on===undefined?!document.body.classList.contains('lopen'):on);$('ltog').classList.toggle('on',document.body.classList.contains('lopen'));renderDrawList();jdSave();requestAnimationFrame(()=>{try{chart.resize()}catch(e){}dirty=1})}
+$('ltog').onclick=()=>lToggle();$('lclose').onclick=()=>lToggle(false);$('lsearch').oninput=renderDrawList;$('lsearch').onkeydown=e=>e.stopPropagation();
+$('llist').addEventListener('click',e=>{const it=e.target.closest('.di');if(!it)return;const id=it.dataset.id;
+ if(e.target.closest('[data-del]')){chart.removeOverlay({id});delete REG[id];if(sel===id){sel=null;updLbl()}saveSoon();return}
+ if(e.target.closest('[data-go]')){goToDrawing(id);return}
+ lsel=id;renderDrawList()});
+$('llist').addEventListener('dblclick',e=>{const it=e.target.closest('.di');if(it&&!e.target.closest('button'))goToDrawing(it.dataset.id)});
+// ---------- drawing templates: colour + label (+ extend), saved once and used with one click from the Draw menu ----------
+let TPL=[];try{TPL=JSON.parse(LS.getItem('lit_tpl')||'[]').filter(t=>t&&t.id&&t.tool)}catch(e){TPL=[]}
+function saveTpl(){try{LS.setItem('lit_tpl',JSON.stringify(TPL))}catch(e){}renderTpls()}
+function renderTpls(){const m=$('tplm');if(!m)return;m.innerHTML='<small>Templates</small>'+(TPL.length?TPL.map(t=>'<button data-tpl="'+t.id+'"><i class="tdot" style="background:'+esc(t.color)+'"></i>'+esc(t.name)+'<i class="tx" data-tdel="'+t.id+'" title="Delete this template">\u2715</i></button>').join(''):'<small class="tnone">none yet: select a drawing and press \u2606 in its panel</small>')}
+function useTemplate(id){const t=TPL.find(x=>x.id===id);if(!t)return;const o={name:t.tool,styles:SF(t.tool,t.color)};
+ if(TEXT_LBL.includes(t.tool)){let tx=t.label;if(!tx){tx=prompt(t.tool==='litCallout'?'Text for the pointer:':'Text:');if(!tx)return}o.extendData=tx}
+ else if(SHAPE_LBL.includes(t.tool)&&(t.label||t.l||t.r))o.extendData=mkExt(t.label,{l:t.l,r:t.r});
+ if(!ovl(o))st('That tool is not available');else st('Template "'+t.name+'": click on the chart to place it')}
+$('ptpl').onclick=()=>{const o=curOv();if(!o)return;const label=lblOf(o),name=prompt('Template name:',(label||DNAMES[o.name]||o.name).slice(0,30));if(!name||!name.trim())return;
+ const ex=extOf(o);TPL.push({id:'t'+Date.now().toString(36)+Math.floor(Math.random()*1e3),name:name.trim().slice(0,40),tool:o.name,color:colorOf(o)||dcol,label,l:ex.l,r:ex.r});saveTpl();st('Template "'+name.trim()+'" saved - it is in the Draw menu')};
+$('tplm').addEventListener('click',e=>{const d=e.target.closest('[data-tdel]');if(d){e.stopPropagation();if(confirm('Delete this template?')){TPL=TPL.filter(t=>t.id!==d.dataset.tdel);saveTpl()}return}const b=e.target.closest('[data-tpl]');if(b)useTemplate(b.dataset.tpl)});
+renderTpls();
+// ---------- journal dock: hidden / beside the chart / its own window ----------
+// Hiding keeps the journal page alive, so an unfinished entry stays exactly as you left it. Moving it between the dock and a window reloads it,
+// and it hands its unsaved entry over through a draft (see journal.html). Only one copy is ever live (the journal enforces that too).
+const JD={mode:'hidden',w:440,win:null,loaded:false};
+const jdSmall=()=>matchMedia('(max-width:900px),(pointer:coarse)').matches;
+function jdSave(){try{LS.setItem('lit_dock',JSON.stringify({mode:JD.mode==='docked'?'docked':'hidden',w:JD.w,l:document.body.classList.contains('lopen')?1:0}))}catch(e){}}
+function jdApply(){document.body.classList.toggle('docked',JD.mode==='docked');document.documentElement.style.setProperty('--dw',JD.w+'px');
+ $('jtog').classList.toggle('on',JD.mode!=='hidden');$('jtog').textContent=JD.mode==='window'?'Journal \u2197':'Journal';$('jdock').style.display=JD.mode==='window'&&!jdSmall()?'':'none';
+ requestAnimationFrame(()=>{try{chart.resize()}catch(e){}dirty=1})}
+function jdShow(){if(JD.mode==='window'){jdFocus();return}
+ if(!JD.loaded){$('dframe').src='/journal';JD.loaded=true}
+ JD.mode='docked';jdApply();jdSave()}
+function jdHide(){JD.mode='hidden';jdApply();jdSave()}                                  // the frame stays loaded (just not visible)
+function jdToggle(){JD.mode==='hidden'?jdShow():JD.mode==='docked'?jdHide():jdFocus()}
+function jdOpenWindow(){const w=window.open('','lit-journal','popup=yes,width='+Math.min(620,screen.availWidth)+',height='+Math.round(screen.availHeight*0.92));
+ return w}
+function jdPop(){if(jdSmall()){st('Pop-out is for computers: on a phone the journal fills the screen');return}
+ const w=jdOpenWindow();if(!w){st('The browser blocked the pop-up - allow pop-ups for this address, then try again');return}
+ if(JD.loaded){$('dframe').src='about:blank';JD.loaded=false}                          // release the docked copy first (its unsaved entry goes into the draft)
+ try{if(w.location.href==='about:blank')w.location.href='/journal'}catch(e){}           // an already-open journal window is only brought forward, not reloaded
+ JD.win=w;JD.mode='window';jdApply();jdSave();try{w.focus()}catch(e){}jdWatch();st('Journal opened in its own window')}
+function jdFocus(){let w=JD.win;if(!w||w.closed)w=jdOpenWindow();if(!w){st('The browser blocked the pop-up - allow pop-ups for this address');return}
+ try{if(w.location.href==='about:blank')w.location.href='/journal'}catch(e){}JD.win=w;try{w.focus()}catch(e){}jdWatch()}
+function jdDockBack(){const w=JD.win;JD.win=null;try{if(w&&!w.closed)w.close()}catch(e){}
+ JD.mode='hidden';jdApply();setTimeout(jdShow,450)}                                      // give the old window a moment to let go
+let jdT=0;function jdWatch(){clearInterval(jdT);jdT=setInterval(()=>{if(JD.mode!=='window'){clearInterval(jdT);return}
+ const gone=JD.win?JD.win.closed:!jUp();if(gone){clearInterval(jdT);JD.win=null;JD.mode='hidden';jdApply();jdSave();st('Journal window closed')}},1000)}
+$('jtog').onclick=e=>{if(e.shiftKey&&JD.mode!=='window')jdPop();else jdToggle()};
+$('jdock').onclick=jdDockBack;$('dpop').onclick=jdPop;$('dhide').onclick=jdHide;
+(function(){const sp=$('dsplit');let drag=false;
+ sp.addEventListener('pointerdown',e=>{drag=true;document.body.classList.add('dragging');try{sp.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+ sp.addEventListener('pointermove',e=>{if(!drag)return;JD.w=Math.round(Math.max(320,Math.min(innerWidth*0.7,innerWidth-e.clientX)));document.documentElement.style.setProperty('--dw',JD.w+'px');try{chart.resize()}catch(x){}dirty=1});
+ const up=()=>{if(!drag)return;drag=false;document.body.classList.remove('dragging');jdSave()};sp.addEventListener('pointerup',up);sp.addEventListener('pointercancel',up)})();
+function jdRestore(){let d=null;try{d=JSON.parse(LS.getItem('lit_dock')||'null')}catch(e){}
+ if(d&&d.w>=320&&d.w<=1600)JD.w=d.w;
+ if(d&&d.l)lToggle(true);
+ if(d&&d.mode==='docked')jdShow();else jdApply();
+ // a journal window that is still open from before (a browser cannot reopen pop-ups by itself, but we can notice it)
+ journalOnline().then(on=>{if(on&&!JD.loaded&&JD.mode==='hidden'){JD.mode='window';JD.win=null;jdApply();jdWatch()}})}
 // ---------- link to the journal (open http://localhost:8765/journal on the other screen) ----------
 const LINK=('BroadcastChannel' in window)?new BroadcastChannel('lit-link'):null;let jSeen=0,jWait=null,shotAck=null;
 const jUp=()=>Date.now()-jSeen<15000;
@@ -452,7 +678,7 @@ if(LINK){LINK.onmessage=e=>{const m=e.data||{};
  LINK.postMessage({t:'ping'});setInterval(()=>{LINK.postMessage({t:'ping'});jDot()},5000)}
 const journalOnline=()=>!LINK?Promise.resolve(false):new Promise(res=>{let done=0;const fin=v=>{if(!done){done=1;jWait=null;res(v)}};jWait=()=>fin(true);LINK.postMessage({t:'ping'});setTimeout(()=>fin(false),500)});
 $('rrj').onclick=async()=>{const o=sel&&selN==='litRR'&&chart.getOverlayById(sel);if(!o||!o.points||o.points.length<2)return;
- const P=o.points,E=P[0].value,S=P[1].value,T=(P[2]&&P[2].value!==undefined)?P[2].value:E-(S-E)*2,dp=PREC,f=v=>Number(v).toFixed(dp);
+ const P=o.points,E=P[0].value,S=P[1].value,T=(P[2]&&P[2].value!==undefined)?P[2].value:E-(S-E)*RR_DEFAULT,dp=PREC,f=v=>Number(v).toFixed(dp);
  if(!(await journalOnline())){st('Journal is not open - open http://localhost:8765/journal in the same browser');return}
  LINK.postMessage({t:'rr',entry:f(E),stop:f(S),tp:f(T)})};
 // ---------- backup: everything the app keeps in this browser (drawings, saved colours, watermark, timing offset) ----------
@@ -464,16 +690,21 @@ function applyBackup(j){if(!j||j.app!=='lit-backtester'||typeof j.data!=='object
 async function bkExport(){const b=backupData(),n=Object.keys(b.data).length,name='backtester-backup-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.json';
  const p=await logPost(name,b);if(p){st('Backup saved: '+p+' ('+n+' items)');return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();st('Backup downloaded: '+name)}
+async function bkAuto(){let r;try{r=await (await fetch('/api/backups')).json()}catch(e){return''}
+ const f=x=>new Date(x.created).toLocaleString([],{dateStyle:'short',timeStyle:'short'}),mb=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+ return '<small>Automatic backups of everything you saved</small><button data-a="bknow">Back up now<i>last: '+(r.items[0]?f(r.items[0]):'none yet')+'</i></button>'+r.items.slice(0,6).map(x=>'<button data-a="rst" data-n="'+x.name+'">Restore '+f(x)+'<i>'+mb(x.bytes)+(x.reason==='auto'?'':' · '+x.reason)+'</i></button>').join('')+'<small style="text-transform:none">Stored in: '+r.dir+'</small>'}
 async function bkMenu(){const m=$('bkm');let list=[];try{list=(await (await fetch('/api/logs')).json()).filter(x=>/^backtester-backup/.test(x.name)).slice(0,6)}catch(e){}
- m.innerHTML='<button data-a="exp">Export backup now <i>to /logs</i></button><small>Import from /logs</small>'+(list.length?list.map(x=>'<button data-a="imp" data-n="'+x.name+'">'+x.name.replace(/^backtester-backup-|\.json$/g,'')+'<i>'+new Date(x.mtime).toLocaleString()+'</i></button>').join(''):'<small style="text-transform:none">no backups in /logs yet</small>')+'<button data-a="file">Import from a file...</button><input type="file" id="bkf" accept=".json" style="display:none">';
+ m.innerHTML='<button data-a="exp">Export backup now <i>to /logs</i></button><small>Import from /logs</small>'+(list.length?list.map(x=>'<button data-a="imp" data-n="'+x.name+'">'+x.name.replace(/^backtester-backup-|\.json$/g,'')+'<i>'+new Date(x.mtime).toLocaleString()+'</i></button>').join(''):'<small style="text-transform:none">no backups in /logs yet</small>')+'<button data-a="file">Import from a file...</button><input type="file" id="bkf" accept=".json" style="display:none">'+await bkAuto();
  m.classList.add('open');$('bkf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{applyBackup(JSON.parse(await f.text()))}catch(x){st('Could not read that file')}}}
 $('bkb').onclick=e=>{e.stopPropagation();$('bkm').classList.contains('open')?$('bkm').classList.remove('open'):bkMenu()};
 $('bkm').onclick=async e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(a==='exp'){$('bkm').classList.remove('open');bkExport()}
  else if(a==='file')$('bkf').click()
+ else if(a==='bknow'){$('bkm').classList.remove('open');try{const j=await (await fetch('/api/backup/now',{method:'POST'})).json();st(j.ok?'Backup saved: '+j.snapshot:'Backup failed')}catch(x){st('Backup failed')}}
+ else if(a==='rst'){$('bkm').classList.remove('open');if(!confirm('Restore everything you saved (journal, drawings, settings) to the state of this backup?\n\nThe current state is backed up first, so you can undo this.'))return;
+  try{const j=await (await fetch('/api/backup/restore?name='+encodeURIComponent(b.dataset.n),{method:'POST'})).json();if(j.ok){st('Restored - reloading...');setTimeout(()=>location.reload(),600)}else st('Restore failed: '+(j.error||''))}catch(x){st('Restore failed')}}
  else if(a==='imp'){$('bkm').classList.remove('open');try{applyBackup(await (await fetch('/logs/'+b.dataset.n)).json())}catch(x){st('Could not read that backup')}}};
 document.addEventListener('click',()=>$('bkm').classList.remove('open'));
-$('chart').addEventListener('dblclick',()=>{if(drawing||Date.now()-lastDraw<700)return;toggleVis('eh')});
 // ---------- pick a candle to backtest from ----------
 let picking=false,pd=null,hov=null;
 function setPick(on){if(on&&drawing)return;picking=on;if(!on){hov=null;dirty=1}$('pk').classList.toggle('on',on);$('chart').style.cursor=on?'crosshair':'';if(on){stop();st('Pick mode: click a candle to start from it (Esc cancels).')}else updInfo()}
@@ -511,21 +742,21 @@ function edOpen(k){edit=k;drawInd();const stop=el=>el.onkeydown=e=>{e.stopPropag
  if(k==='wm'){const a=$('wmT'),b=$('wmS');a.value=WM.t;b.value=WM.s;for(const el of[a,b]){el.oninput=()=>{WM={t:a.value,s:b.value};try{LS.setItem('lit_wm',JSON.stringify(WM))}catch(e){}dirty=1};stop(el)}a.focus();a.select()}
  else{const i=$('toffI');i.value=TOFF;i.oninput=()=>{const v=parseFloat(i.value);TOFF=isFinite(v)?v:0;try{LS.setItem('lit_toff',String(TOFF))}catch(e){}if(N){scan();dirty=1}};stop(i);i.focus();i.select()}}
 // ---------- keyboard ----------
-const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',w:'litUp',d:'litDown',s:'litDown',q:'litUsd','$':'litUsd'},DT={'1':'segment','2':'litRect','3':'litRR','4':'plainText','5':'litPoly','6':'litCircle'};
+const TK={'1':'1M','2':'5M','3':'15M','4':'1H','5':'4H','6':'D','7':'W'},TL={b:'litCup',n:'litCallout',t:'segment',r:'litRect',c:'litCircle',p:'litPoly',x:'plainText',v:'verticalStraightLine',h:'horizontalStraightLine',y:'litRR',u:'litUp',w:'litUp',d:'litDown',s:'litDown',q:'litUsd','$':'litUsd'},DT={'1':'segment','2':'litRect','3':'litRR','4':'plainText','5':'litPoly','6':'litCircle','7':'litCallout','8':'litCup'};
 function numpad(c){const sp=$('sp'),v=d=>{sp.selectedIndex=Math.max(0,Math.min(sp.options.length-1,sp.selectedIndex+d));st('Replay speed: '+sp.options[sp.selectedIndex].text)};
  if(c==='Numpad6')nextBar();else if(c==='Numpad5'){if(!timer)play()}else if(c==='Numpad4')stop();else if(c==='Numpad8')v(1);else if(c==='Numpad2')v(-1)}
 const hp=()=>$('help').style.display=$('help').style.display==='block'?'none':'block';$('hp').onclick=hp;
 addEventListener('keydown',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key==='Alt')e.preventDefault();if(e.key==='Control'&&!ctrl){ctrl=true;magnet()}const g=e.target.tagName;if(g==='INPUT'||g==='SELECT'||g==='TEXTAREA')return;
- if(e.key==='Escape'){if(cutMode){endCut();st('Cut cancelled')}if(allSel){allSel=false;st('Selection cleared')}}
+ if(e.key==='Escape'){if(meas){clearMeas();measArm=false;$('mmeas').classList.remove('on')}cancelDraw()}
  if((e.ctrlKey||e.metaKey)&&!e.altKey){const z=e.key.toLowerCase();if(z==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(z==='y'){e.preventDefault();redo();return}if(z==='a'){e.preventDefault();selectAll();return}}
  if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}
  else if(e.code.startsWith('Numpad'))numpad(e.code);
  else if(e.shiftKey&&/^Digit[1-7]$/.test(e.code))setTf(TK[e.code.slice(5)])
- else if(!e.shiftKey&&/^Digit[1-6]$/.test(e.code))tool(DT[e.code.slice(5)]);
+ else if(!e.shiftKey&&/^Digit[1-8]$/.test(e.code))tool(DT[e.code.slice(5)]);
  else if(TL[kl])tool(TL[kl]);
  else if(k==='Delete'||k==='Backspace'){if(allSel)deleteAll();else if(sel){chart.removeOverlay({id:sel});sel=null;updLbl();saveSoon()}}
- else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
+ else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='j')jdToggle();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
 addEventListener('keyup',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key==='Alt')e.preventDefault();if(e.key==='Control'){ctrl=false;magnet()}});addEventListener('blur',()=>{ctrl=false;shiftDown=false;altDown=false;magnet()});
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{
@@ -543,6 +774,7 @@ addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver((
  const p0=ps.includes(SV.pair)?SV.pair:ps[0];$('pair').value=p0;
  await loadPair(p0,ps.includes(SV.pair)&&SV.t?SV.t:0);                                       // day + time
  if(SV.vis&&SV.vis.eh===0&&VIS.eh)toggleVis0('eh');                                          // Entry Helper pane hidden last time
+ jdRestore();                                                                                // journal dock
  if(SV.bs>0){try{TSS.setBarSpace(SV.bs)}catch(e){}}                                          // zoom
  START_DONE=true;requestAnimationFrame(frame)})().catch(e=>st('Error: '+e.message));
 </script></body></html>
