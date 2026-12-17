@@ -9,6 +9,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px sy
 #bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px;border-bottom:1px solid var(--bd)}
 button,select,input,a.b{background:var(--bt);color:var(--fg);border:1px solid var(--bd);border-radius:4px;padding:3px 8px;font:inherit;text-decoration:none;cursor:pointer}
 button.on{outline:2px solid #64ba68}.sp{width:10px}
+#wrap>#ehc{display:none;width:auto;height:auto;z-index:7;gap:4px;transform:translateX(-100%)}#ehc button{width:26px;height:22px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#tfp{display:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:50;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.35);min-width:210px;text-align:center}
+#tfp #tfph{font-size:11px;opacity:.6;margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}#tfp #tfpi{width:100%;box-sizing:border-box;font-size:22px;text-align:center;padding:4px 8px}
+#tfp #tfpm{min-height:18px;margin-top:6px;font-size:13px;color:#089981}#tfp #tfpm.bad{color:#f23645}#tfp #tfpx{font-size:11px;opacity:.55;margin-top:6px;line-height:1.5}
 body{display:flex;flex-direction:column;overflow:hidden}#bar{flex:none}#st{flex:none}
 #wrap{position:relative;flex:1;min-height:0}
 #wrap>*{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -74,30 +78,30 @@ html,body{overscroll-behavior:none}body{height:100dvh}button,select,input{touch-
 }
 </style></head><body>
 <div id="bar">
- <select id="pair"></select><span class="sp"></span><span id="tfs"></span><span class="sp"></span>
+ <select id="pair"></select><span class="sp"></span>
  <button id="jmp">Go to</button><input id="dt" type="datetime-local">
- <button id="pk" title="Pick a candle on the chart to continue the backtest from (K)">Pick candle</button><button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
- <select id="sp"><option value="1">1m/s</option><option value="5" selected>5m/s</option><option value="15">15m/s</option><option value="60">1h/s</option><option value="240">4h/s</option></select>
+ <button id="pk" title="Pick a candle on the chart to continue the backtest from (K)" style="padding:2px 8px;line-height:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="butt" stroke-linejoin="miter"><path d="M3.5 2.5v19M7 2.5v19M21.5 12H8.2M8.2 12l5-5M8.2 12l5 5"/></svg></button><button id="b1">+1 bar</button><button id="bm">+1m</button><button id="pl">Play</button>
+ <select id="sp" title="Replay speed: candles per second (higher timeframes) or minutes per second"></select>
  <span class="sp"></span>
  <span id="dd"><button id="ddb">Draw ▾</button><div id="ddm">
-<button data-t="segment">Trendline<i>T &middot; 1</i></button><button data-t="litRect">Rectangle<i>R &middot; 2</i></button><button data-t="litRR">Risk / Reward<i>Y &middot; 3</i></button>
-<button data-t="plainText">Text<i>X &middot; 4</i></button><button data-t="litPoly">Polyline<i>P &middot; 5</i></button><button data-t="litCircle">Circle<i>C &middot; 6</i></button><button data-t="litCup">Cup<i>B &middot; 8</i></button><button data-t="litCallout">Text + pointer<i>N &middot; 7</i></button>
+<button data-t="segment">Trendline<i>T &middot; Shift+1</i></button><button data-t="litRect">Rectangle<i>R &middot; Shift+2</i></button><button data-t="litRR">Risk / Reward<i>Y &middot; Shift+3</i></button>
+<button data-t="plainText">Text<i>X &middot; Shift+4</i></button><button data-t="litPoly">Polyline<i>P &middot; Shift+5</i></button><button data-t="litCircle">Circle<i>C &middot; Shift+6</i></button><button data-t="litCup">Cup<i>B &middot; Shift+8</i></button><button data-t="litCallout">Text + pointer<i>N &middot; Shift+7</i></button>
 <button data-t="verticalStraightLine">Time marker<i>V</i></button><button data-t="horizontalStraightLine">Price line<i>H</i></button><button id="delall" style="border-top:1px solid var(--bd)">Delete all drawings<i>Ctrl+A, Del</i></button>
 <button data-t="litUp">▲ Arrow up<i>W &middot; U</i></button><button data-t="litDown">▼ Arrow down<i>S &middot; D</i></button><button data-t="litUsd">$ Dollar<i>Q</i></button><div id="tplm"></div>
 <button id="clr">Clear all drawings</button></div></span>
  <button id="undo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="redo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷</button>
  <input type="color" id="col" value="#2962ff" title="Drawing colour"><button id="colsv" title="Save this colour">+</button><span id="sws" title="Click = use colour &middot; right-click = remove"></span><button id="rrj" title="Send entry / stop / target of the selected R:R tool to the journal" style="display:none">R:R &rarr; Journal</button><button id="hp" title="Shortcuts">?</button>
- <span class="sp"></span><select id="eh"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
- <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th">Dark</button><button id="ltog" title="List of all your drawings - double-click one to go to it">Drawings</button><button id="jtog" title="Show / hide the journal beside the chart (J).  Shift+click = open it in its own window">Journal</button><button id="jdock" style="display:none" title="Bring the journal back beside the chart">&#8690; dock</button>
+ <span class="sp"></span><select id="eh" style="display:none"><option value="mono">Entry Helper: black/white</option><option value="col">Entry Helper: colour</option></select>
+ <span id="jdot" title="Journal not open">&#9679;</span><button id="shot" title="Chartshot: saves a PNG with the symbol and backtest day (and copies it / sends it to the journal)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4"/><rect x="6.5" y="9" width="11" height="7.5" rx="1.6" fill="currentColor" stroke="none"/><path d="M9.8 9l.8-1.6h2.8l.8 1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12.7" r="2" fill="var(--bg)" stroke="none"/></svg></button><span id="bk"><button id="bkb" title="Backup: drawings, colours, watermark, offset">Backup &#9662;</button><div id="bkm"></div></span><button id="th" title="Switch light / dark (L)" style="padding:2px 6px;line-height:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg></button><button id="ltog" title="List of all your drawings - double-click one to go to it">Drawings</button><button id="jtog" title="Show / hide the journal beside the chart (J).  Shift+click = open it in its own window">Journal</button><button id="jdock" style="display:none" title="Bring the journal back beside the chart">&#8690; dock</button>
 </div>
-<div id="mainrow"><div id="lside"><div id="lhead"><b>Drawings</b><span id="lcount"></span><span class="grow"></span><button id="lclose"><span class="hd">hide</span><span class="hm">&#9666; Chart</span></button></div><input id="lsearch" placeholder="Search by name or label..." spellcheck="false"><div id="llist"></div><div id="lhint">Double-click a drawing to go to it</div></div><div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="meas"><div class="mbox"></div><i class="ma"></i><i class="mb"></i><div class="ml"></div></div><div id="fl"></div><div id="snp" title="Snap point"></div><div id="mb"><button id="mgb" title="Snap to candle highs/lows (like holding Ctrl)">Snap</button><button id="mfin" title="Finish a polyline">Finish</button><button id="mcan" title="Cancel the drawing in progress">Cancel</button><button id="mmeas" title="Measure pips: tap this, then drag on the chart">Measure</button><button id="mnb">+1 bar</button><button id="mpl">Play</button></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="ptpl" title="Save this drawing's colour and label as a template"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.1 2.8 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button id="pdup" title="Duplicate this drawing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; B = cup &middot; N = text with a pointer &middot; Shift + drag = measure pips &middot; J = show / hide the journal beside the chart &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Shift+1..7 timeframes (1M 5M 15M 1H 4H D W)<br>1 trend &middot; 2 rectangle &middot; 3 R:R &middot; 4 text &middot; 5 polyline &middot; 6 circle<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
+<div id="mainrow"><div id="lside"><div id="lhead"><b>Drawings</b><span id="lcount"></span><span class="grow"></span><button id="lclose"><span class="hd">hide</span><span class="hm">&#9666; Chart</span></button></div><input id="lsearch" placeholder="Search by name or label..." spellcheck="false"><div id="llist"></div><div id="lhint">Double-click a drawing to go to it</div></div><div id="wrap"><canvas id="bgc"></canvas><div id="chart"></div><canvas id="fg"></canvas><div id="ind"></div><div id="meas"><div class="mbox"></div><i class="ma"></i><i class="mb"></i><div class="ml"></div></div><div id="fl"></div><div id="snp" title="Snap point"></div><div id="mb"><button id="mgb" title="Snap to candle highs/lows (like holding Ctrl)">Snap</button><button id="mfin" title="Finish a polyline">Finish</button><button id="mcan" title="Cancel the drawing in progress">Cancel</button><button id="mmeas" title="Measure pips: tap this, then drag on the chart">Measure</button><button id="mnb">+1 bar</button><button id="mpl">Play</button></div><div id="hs"></div><div id="fp"><input type="color" id="pcol" title="Colour"><input id="ptxt" spellcheck="false"><span id="pext"><button id="pextb" title="Extend the line"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5M5 7l4-4M5 7l4 4"/><path d="M4 17h15M19 17l-4-4M19 17l-4 4"/></svg></button><div id="pextm"><button data-e="l"><b></b>Extend left</button><button data-e="r"><b></b>Extend right</button></div></span><button id="pcut" title="Cut the line at a point you click"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8L20 18.5M8.3 16L20 5.5"/></svg></button><button id="ptpl" title="Save this drawing's colour and label as a template"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.1 2.8 1-5.8-4.2-4.1 5.8-.8z"/></svg></button><button id="pdup" title="Duplicate this drawing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg></button><button id="pdel" title="Delete"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v6M14 11v6"/></svg></button></div><div id="help"><b>Shortcuts</b><br>Space play/pause &middot; &rarr; next bar &middot; Shift+&rarr; +1 minute &middot; B = cup &middot; N = text with a pointer &middot; Shift + drag = measure pips &middot; J = show / hide the journal beside the chart &middot; hold Shift when drawing a trendline = flat &middot; hold Alt while dragging a trendline end = keep its angle &middot; Ctrl+A then Delete = remove every drawing &middot; right-click finishes a polyline<br>Numpad: 6 next candle &middot; 5 play &middot; 4 pause &middot; 8 faster &middot; 2 slower<br>Type a number = timeframe panel, then Enter: 5 = 5 min &middot; 1H &middot; 4H &middot; 1D &middot; 1W &middot; 1M = month<br>Shift+1 trend &middot; Shift+2 rectangle &middot; Shift+3 R:R &middot; Shift+4 text &middot; Shift+5 polyline &middot; Shift+6 circle &middot; Shift+7 text with pointer &middot; Shift+8 cup<br>T R Y X P C = same tools &middot; V time marker &middot; H price line<br>W/U arrow up &middot; S/D arrow down &middot; Q dollar<br>Delete removes the selected drawing &middot; Ctrl+Z undo &middot; Ctrl+Shift+Z / Ctrl+Y redo<br>Hold Ctrl while drawing or dragging a handle: snap to candle high/low/open/close<br>Ctrl+drag or Ctrl+click on a drawing body copies it<br>Double-click the chart: hide/show Entry Helper<br>K pick a candle to start from &middot; L light/dark &middot; E Entry Helper &middot; G go to date &middot; ? this help</div></div>
 <div id="dsplit" title="Drag to resize"></div><div id="dock"><div id="dhead"><b>Journal</b><span class="grow"></span><button id="dpop" title="Open the journal in its own window (second screen)">pop out &#8599;</button><button id="dhide"><span class="hd">hide</span><span class="hm">&#9666; Chart</span></button></div><iframe id="dframe" title="Trading journal"></iframe></div></div>
 <div id="st">Loading...</div>
 <script src="/lib/klinecharts.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), st=m=>$('st').textContent=m;
 window.onerror=(m,s,l)=>st('Error: '+m+' (line '+l+')');
-const TFS={'1M':1,'5M':5,'15M':15,'1H':60,'4H':240,'D':1440,'W':10080}, WIN=12000;
+const TFS={'1M':1,'5M':5,'15M':15,'1H':60,'4H':240,'D':1440,'W':10080,'1MO':43200}, WIN=12000;   // keys ending in M = minutes, MO = month
 let SC=1e6,PIP=1e4,META={},m1,N,cur,tf='15M',theme='light',pair,timer=null,list=[],aggC={},S={},dirty=1,sig='';
 // ---------- New York time (US DST rules) ----------
 const dstC={};
@@ -159,9 +163,10 @@ async function loadPair(p,at){stop();clearMeas();
  chart.removeOverlay();apply();restoreDraw();
  st(pname(p)+': '+N.toLocaleString()+' 1-minute bars. '+(keep?(at?'Back where you left off: ':'Same moment as before: ')+fmtD(m1[cur*5]*1000,true)+' Berlin'+note:'Times are Berlin.'))}
 const bar1=i=>({timestamp:m1[i*5]*1000,open:m1[i*5+1]/SC,high:m1[i*5+2]/SC,low:m1[i*5+3]/SC,close:m1[i*5+4]/SC,volume:1});
+const mKey=(t,o)=>{const d=new Date((t+o+25200)*1000);return d.getUTCFullYear()*12+d.getUTCMonth()},mStart=(k,o)=>Date.UTC(Math.floor(k/12),k%12,1)/1000-25200-o;   // month = trading months (day rolls 17:00 New York); 43200 min = the 'month' timeframe
 function agg(m){if(aggC[m])return aggC[m];const T=[],O=[],H=[],L=[],C=[],F=[],E=[],sz=m*60,an=m===10080?320400:61200;let key=-1;
- for(let i=0;i<N;i++){const t=m1[i*5],o=nyOff(t),k=m<=60?Math.floor(t/sz):Math.floor((t+o-an)/sz);
-  if(k!==key){key=k;T.push(m<=60?k*sz:k*sz+an-o);O.push(m1[i*5+1]);H.push(m1[i*5+2]);L.push(m1[i*5+3]);C.push(m1[i*5+4]);F.push(i);E.push(i)}
+ for(let i=0;i<N;i++){const t=m1[i*5],o=nyOff(t),k=m===43200?mKey(t,o):m<=60?Math.floor(t/sz):Math.floor((t+o-an)/sz);
+  if(k!==key){key=k;T.push(m===43200?mStart(k,o):m<=60?k*sz:k*sz+an-o);O.push(m1[i*5+1]);H.push(m1[i*5+2]);L.push(m1[i*5+3]);C.push(m1[i*5+4]);F.push(i);E.push(i)}
   else{const j=T.length-1;if(m1[i*5+2]>H[j])H[j]=m1[i*5+2];if(m1[i*5+3]<L[j])L[j]=m1[i*5+3];C[j]=m1[i*5+4];E[j]=i}}
  return aggC[m]={T,O,H,L,C,F,E}}
 function mk(A,j,end){let h=A.H[j],l=A.L[j],c=A.C[j];
@@ -181,7 +186,7 @@ function nextBar(){const m=TFS[tf];if(m===1)return advance(1);const A=agg(m),j=l
 // ---------- sessions (scan all 1M data once) ----------
 // Every timing hangs off the trading day's real open (first 1M bar after the 17:00 New York roll):
 // that is 23:00 Berlin normally, 00:00 if the day opened late, etc. Offsets are minutes after the open.
-const DEF=[['asia',0,480],['err',0,60],['lon',600,665],['ny',960,1025]],  // Asia 8h | Frankfurt open line +9h | London box +10h (1h, drawn 65m)
+const DEF=[['asia',0,481],['err',0,60],['lon',600,665],['ny',960,1025]],  // Asia 23:00-07:01 (8h + 1m, so the 07:00 candle is inside the box) | Frankfurt open line +9h | London box +10h (1h, drawn 65m)
  MK=[540,690,810,1080];  // Frankfurt open, MMM1 (London +1h30), MMM2 (+2h), London close (NY box +2h30, +1h after box ends)
 function lb(t){let a=0,b=N;while(a<b){const m=(a+b)>>1;if(m1[m*5]<t)a=m+1;else b=m}return a}
 function scan(){S={asia:[],err:[],lon:[],ny:[],mk:[[],[],[],[]],open:[]};let dk=-1e9;
@@ -196,13 +201,34 @@ function scan(){S={asia:[],err:[],lon:[],ny:[],mk:[[],[],[],[]],open:[]};let dk=
 // ---------- theme ----------
 const PAL={light:{bg:'#fff',grid:'#fafafb',af:'#ecf6ed',al:'#64ba68',er:'#a5e4e4',gb:'#e1e1e1',mid:'#5b655c',dot:'#232323',up:'#d8d8d8',upb:'#5d5d5d',dn:'#000',dnb:'#000',ib:'#b4ebf1',ie:'#f7bbd0',ix:'#5d5d5d',tx:'#555',mono:'#000',c1:'#2962ff',c2:'#ff6d00'},
  dark:{bg:'#000',grid:'#111',af:'#071108',al:'#419745',er:'#054445',gb:'#4c4c4c',mid:'#357b38',dot:'#888',up:'#fff',upb:'#fff',dn:'#eb729f',dnb:'#dd2067',ib:'#b4ebf1',ie:'#f7bbd0',ix:'#b4ebf1',tx:'#999',mono:'#fff',c1:'#5c9dff',c2:'#ffa040'}};
-function setTheme(t){theme=t;const P=PAL[t];document.body.className=t==='dark'?'dark':'';$('th').textContent=t==='dark'?'Light':'Dark';
+let inkOn=false;   // set once start-up is done, so restoring the saved theme doesn't flip colours
+// black <-> white drawings: a black drawing turns white in dark mode and back (keeps any transparency suffix, e.g. fills)
+function flipInk(v){if(typeof v==='string'){const m=/^#(000000|ffffff)([0-9a-f]{2})?$/i.exec(v)||/^#(000|fff)()$/i.exec(v);if(!m)return v;return(/^0+$/.test(m[1])?'#ffffff':'#000000')+(m[2]||'')}
+ if(Array.isArray(v))return v.map(flipInk);if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=flipInk(v[k]);return o}return v}
+function flipAllInk(){try{for(const id of Object.keys(REG)){const o=REG[id];if(!o||!chart.getOverlayById(id)||o.isDrawing())continue;
+  const a=flipInk(o.styles),b=flipInk(o.extendData),ch={id};
+  if(JSON.stringify(a)!==JSON.stringify(o.styles))ch.styles=a;if(JSON.stringify(b)!==JSON.stringify(o.extendData))ch.extendData=b;
+  if(ch.styles||ch.extendData)chart.overrideOverlay(ch)}
+  dcol=flipInk(dcol);if(/^#[0-9a-f]{6}$/i.test(dcol))$('col').value=dcol;
+  hist=hist.map(j=>{try{return JSON.stringify(flipInk(JSON.parse(j)))}catch(e){return j}});
+  try{updPanel()}catch(e){}saveSoon();saveStateSoon()}catch(e){}}
+function setTheme(t){const prev=theme;theme=t;if(inkOn&&prev!==t)flipAllInk();const P=PAL[t];document.body.className=t==='dark'?'dark':'';$('th').innerHTML=t==='dark'?'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></svg>':'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg>';
  const ax={axisLine:{color:P.grid},tickLine:{color:P.grid},tickText:{color:P.tx}};
  chart.setStyles({grid:{horizontal:{color:P.grid},vertical:{color:P.grid}},separator:{color:P.grid},xAxis:ax,yAxis:ax,
   candle:{bar:{upColor:P.up,downColor:P.dn,noChangeColor:P.up,upBorderColor:P.upb,downBorderColor:P.dnb,noChangeBorderColor:P.upb,upWickColor:P.upb,downWickColor:P.dnb,noChangeWickColor:P.upb},
    tooltip:{text:{color:P.tx}}},indicator:{tooltip:{text:{color:P.tx}}},crosshair:{horizontal:{text:{backgroundColor:P.tx}},vertical:{text:{backgroundColor:P.tx}}}});
- setEH();dirty=1}
-function setEH(){const P=PAL[theme],c=$('eh').value==='col';
+ setEH();setTip();dirty=1}
+const ehc=document.createElement('div');ehc.id='ehc';
+ehc.innerHTML='<button data-m="mono" title="Entry Helper: black / white"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.5a7.5 7.5 0 0 0 0 15z" fill="currentColor"/></svg></button><button data-m="col" title="Entry Helper: colour"><svg viewBox="0 0 24 24" width="16" height="16"><circle cx="9" cy="12" r="6" fill="#2962ff" fill-opacity=".85"/><circle cx="15" cy="12" r="6" fill="#ff6d00" fill-opacity=".85"/></svg></button>';
+$('wrap').appendChild(ehc);
+ehc.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();$('eh').value=b.dataset.m;setEH();dirty=1;saveStateSoon()};
+ehc.onpointerdown=e=>e.stopPropagation();
+function placeEhc(){if(!VIS.eh){ehc.style.display='none';return}let z=null;try{z=chart.getSize('eh_pane','main')}catch(e){}
+ if(!z||!z.width){ehc.style.display='none';return}ehc.style.display='flex';ehc.style.left=(z.left+z.width-6)+'px';ehc.style.top=(z.top+4)+'px'}
+// candle info line (Time / Open / High / Low / Close): the timeframe is shown instead of Volume
+function tfLabel(){const m=TFS[tf];return m===43200?'1M':m%10080===0?m/10080+'W':m%1440===0?m/1440+'D':m%60===0?m/60+'H':m+'m'}
+function setTip(){try{chart.setStyles({candle:{tooltip:{custom:[{title:'time',value:'{time}'},{title:'open',value:'{open}'},{title:'high',value:'{high}'},{title:'low',value:'{low}'},{title:'close',value:'{close}'},{title:'Timeframe: ',value:tfLabel()}]}}})}catch(e){}}
+function setEH(){const P=PAL[theme],c=$('eh').value==='col';ehc.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===$('eh').value));
  const ln=(color,d)=>({style:d?'dashed':'solid',smooth:false,size:1,color,dashedValue:[3,3]}); // same (thinnest) width for every line
  try{chart.overrideIndicator({name:'EH',styles:{lines:[ln(c?P.c1:P.mono),ln(c?P.c2:P.mono),ln(c?P.tx:P.mono,c)]}},'eh_pane')}catch(e){}} // black/white = all solid
 // ---------- chart ----------
@@ -219,7 +245,7 @@ const chart=klinecharts.init('chart');
 // A drawing point is stored as the exact CENTRE TIME of the bar it was placed on (tagged with a trailing 007 ms), not as a bar number.
 // So it lands on the same moment on every timeframe, survives the replay adding bars, and may sit in the empty area right of the last candle.
 const TSS=chart.getChartStore().getTimeScaleStore(),_t2i=TSS.timestampToDataIndex.bind(TSS);
-const TFMS={'1M':6e4,'5M':3e5,'15M':9e5,'1H':36e5,'4H':144e5,'D':864e5,'W':6048e5},wMs=()=>TFMS[tf]||6e4,isTag=t=>typeof t==='number'&&t%1000===7;
+const TFMS={'1M':6e4,'5M':3e5,'15M':9e5,'1H':36e5,'4H':144e5,'D':864e5,'W':6048e5,'1MO':2592e6},wMs=()=>TFMS[tf]||6e4,isTag=t=>typeof t==='number'&&t%1000===7;
 function tagToIdx(t){const L=chart.getDataList(),n=L.length;if(!n)return 0;const c=t-7,w=wMs();
  if(c<L[0].timestamp)return(c-L[0].timestamp-w/2)/w;
  let a=0,b=n-1;while(a<b){const m=(a+b+1)>>1;if(L[m].timestamp<=c)a=m;else b=m-1}
@@ -240,7 +266,32 @@ function fixOv(id){const o=chart.getOverlayById(id);if(!o||!o.points)return;let 
  const np=o.points.map(p=>{const q=normPt(p);if(q.timestamp===undefined)return p;if(q.timestamp!==p.timestamp)ch=true;return q});
  if(ch)ovr({id,points:np})}
 function fixAll(){for(const id of Object.keys(REG))fixOv(id)}
-function setTf(k){fixAll();tf=k;mark();apply()}
+
+// ---------- type a number -> timeframe panel ----------
+// 5 = 5 minutes | 1H | 4H = hours | 1D | 1W | 1M (capital M) = 1 month.   lowercase m = minutes
+function regTf(key){if(TFS[key])return key;const r=/^(\d+)(MO|M|H|D|W)$/.exec(key||'');if(!r)return null;const n=+r[1],u=r[2];if(u==='MO')return null;
+ const m=n*({M:1,H:60,D:1440,W:10080}[u]);if(!(m>=1&&m<=10080*52))return null;TFS[key]=m;TFMS[key]=m*6e4;return key}
+function parseTf(txt){const r=/^\s*(\d+)\s*([a-zA-Z]*)\s*$/.exec(txt||'');if(!r)return null;const n=+r[1];let u=r[2];if(!(n>=1))return null;
+ let m,label;
+ if(u===''||u==='m'||u==='min'){m=n;label=n+(n===1?' minute':' minutes')}
+ else if(u==='H'||u==='h'){m=n*60;label=n+(n===1?' hour':' hours')}
+ else if(u==='D'||u==='d'){m=n*1440;label=n+(n===1?' day':' days')}
+ else if(u==='W'||u==='w'){m=n*10080;label=n+(n===1?' week':' weeks')}
+ else if(u==='M'){if(n!==1)return null;m=43200;label='1 month'}
+ else return null;
+ if(m>10080*52)return null;
+ let key=Object.keys(TFS).find(k=>TFS[k]===m);
+ if(!key){key=m%10080===0?(m/10080)+'W':m%1440===0?(m/1440)+'D':m%60===0?(m/60)+'H':m+'M';regTf(key)}
+ return{key,label}}
+const tfp=document.createElement('div');tfp.id='tfp';tfp.innerHTML='<div id="tfph">Timeframe</div><input id="tfpi" autocomplete="off" spellcheck="false" maxlength="8"><div id="tfpm"></div><div id="tfpx">Enter = go &middot; Esc = close<br>5 = 5 min &middot; 1H &middot; 4H &middot; 1D &middot; 1W &middot; 1M = month</div>';document.body.appendChild(tfp);
+const tfpi=tfp.querySelector('#tfpi'),tfpm=tfp.querySelector('#tfpm');
+function tfpShow(seed){tfp.style.display='block';tfpi.value=seed||'';tfpUpd();tfpi.focus();tfpi.setSelectionRange(tfpi.value.length,tfpi.value.length)}
+function tfpHide(){if(tfp.style.display==='none')return;tfp.style.display='none';tfpi.blur()}
+function tfpUpd(){const v=tfpi.value.trim(),r=parseTf(v);tfpm.className=!v||r?'':'bad';tfpm.textContent=!v?'':r?'\u2192 '+r.label:'Not a timeframe'}
+tfpi.oninput=tfpUpd;
+tfpi.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();tfpHide()}else if(e.key==='Enter'){e.preventDefault();const r=parseTf(tfpi.value);if(!r){tfpUpd();tfpm.className='bad';tfpm.textContent='Not a timeframe';return}tfpHide();if(r.key!==tf)setTf(r.key)}};
+tfpi.onblur=()=>setTimeout(()=>{if(document.activeElement!==tfpi)tfp.style.display='none'},120);
+function setTf(k){fixAll();tf=k;buildSp();mark();drawInd();setTip();apply()}
 const PN='candle_pane',px2=pts=>chart.convertToPixel(pts.map(tp),{paneId:PN}),fIdx=x=>TSS.coordinateToFloatIndex(x)-0.5;   // the library counts a bar's centre as index+0.5
 
 try{chart.setTimezone('Europe/Berlin')}catch(e){}
@@ -250,13 +301,13 @@ chart.createIndicator('EH',false,{id:'eh_pane',height:130});
 // ---------- drawing on canvases ----------
 const bgc=$('bgc'),fg=$('fg');
 function px(t,v){const r=chart.convertToPixel({timestamp:t*1000,value:v},{paneId:'candle_pane'});return r||{x:NaN,y:NaN}}
-function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;try{placePanel()}catch(e){}try{placeMeas()}catch(e){}
+function frame(){requestAnimationFrame(frame);if(!list.length||!m1)return;try{placePanel()}catch(e){}try{placeMeas()}catch(e){}try{placeEhc()}catch(e){}
  const n=list.length,a=list[n-1],b=list[Math.max(0,n-30)],p0=a.close,pa=px(a.timestamp/1000,p0),pb=px(b.timestamp/1000,p0*1.01);
  const s=[pa.x,pa.y,pb.x,pb.y,n,$('wrap').clientWidth,$('wrap').clientHeight,devicePixelRatio].join();if(s===sig&&!dirty)return;sig=s;dirty=0;draw()}
 function size(c,w,h){const d=devicePixelRatio||1;if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return x}
 function recHL(r,ct){if(r.b<=ct)return r;let hi=0,lo=1e12;for(let i=r.i0;i<=cur;i++){if(m1[i*5+2]>hi)hi=m1[i*5+2];if(m1[i*5+3]<lo)lo=m1[i*5+3]}return{a:r.a,b:ct,hi,lo,o:r.o}}
 function vis(arr,t0,t1){let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;(arr[m].b!==undefined?arr[m].b:arr[m].t)<t0?lo=m+1:hi=m}const o=[];for(let i=Math.max(0,lo-1);i<arr.length;i++){const r=arr[i],a=r.a!==undefined?r.a:r.t;if(a>t1)break;o.push(r)}return o}
-function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHeight,x=size(bgc,w,h),f=size(fg,w,h);
+function draw(){const TV=TFS[tf]>15?Object.assign({},VIS,{asia:0,err:0,lon:0,ny:0,tl:0,open:0}):VIS;const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHeight,x=size(bgc,w,h),f=size(fg,w,h);
  x.fillStyle=P.bg;x.fillRect(0,0,w,h);
  let z={left:0,top:0,width:w-70,height:h*.7};try{const q=chart.getSize('candle_pane','main');if(q&&q.width)z=q}catch(e){}
  if(VIS.wm){x.save();x.fillStyle=P.tx;x.textAlign='center';x.textBaseline='alphabetic';const cx=z.left+z.width/2,F="'Open Sans','Segoe UI',Arial,sans-serif";
@@ -270,12 +321,12 @@ function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHei
     const e=Math.min(ct,r.o+MK[3]*60); // Asia high/low/mid lines run until the London close line
     if(ext){const xe=X(e);x.beginPath();x.moveTo(xb,yh);x.lineTo(xe,yh);x.moveTo(xb,yl);x.lineTo(xe,yl);x.stroke();
      x.strokeStyle=P.mid;const ym=(yh+yl)/2;x.beginPath();x.moveTo(xa,ym);x.lineTo(xe,ym);x.stroke()}}}};
- if(VIS.asia)box(S.asia,P.af,P.al,true);if(VIS.err)box(S.err,P.er);if(VIS.lon)box(S.lon,P.gb);if(VIS.ny)box(S.ny,P.gb);
+ if(TV.asia)box(S.asia,P.af,P.al,true);if(TV.err)box(S.err,P.er);if(TV.lon)box(S.lon,P.gb);if(TV.ny)box(S.ny,P.gb);
  // time lines (vertical dotted) and day open
  let rg=0;for(const k of list.slice(-100))rg+=k.high-k.low;const band=rg/Math.min(100,n)*2.5;
  x.strokeStyle=P.dot;x.lineWidth=1;x.setLineDash([2,3]);
- if(VIS.tl)for(const mkr of S.mk)for(const r of vis(mkr,t0,t1)){if(r.t>ct)continue;const xx=X(r.t),p=r.p/SC,a=px(T,p+band).y,b=px(T,p-band).y;x.beginPath();x.moveTo(xx,a);x.lineTo(xx,b);x.stroke()}
- if(VIS.open)for(const r of vis(S.open,t0,t1)){if(r.t>ct)continue;const nx=S.open.find(q=>q.t>r.t),e=nx&&nx.t<=ct?nx.t:ct,yy=Y(r.p);x.beginPath();x.moveTo(X(r.t),yy);x.lineTo(X(e),yy);x.stroke()}
+ if(TV.tl)for(const mkr of S.mk)for(const r of vis(mkr,t0,t1)){if(r.t>ct)continue;const xx=X(r.t),p=r.p/SC,a=px(T,p+band).y,b=px(T,p-band).y;x.beginPath();x.moveTo(xx,a);x.lineTo(xx,b);x.stroke()}
+ if(TV.open)for(const r of vis(S.open,t0,t1)){if(r.t>ct)continue;const nx=S.open.find(q=>q.t>r.t),e=nx&&nx.t<=ct?nx.t:ct,yy=Y(r.p);x.beginPath();x.moveTo(X(r.t),yy);x.lineTo(X(e),yy);x.stroke()}
  x.setLineDash([]);x.restore();
  // imbalance candles (3-candle gap): paint the middle candle body
  f.save();f.beginPath();f.rect(z.left,z.top,z.width,z.height);f.clip();
@@ -292,8 +343,11 @@ function draw(){const P=PAL[theme],w=$('wrap').clientWidth,h=$('wrap').clientHei
   f.fillStyle='#2962ff';f.fillRect(lx,z.top+4,tw,20);f.fillStyle='#fff';f.textBaseline='middle';f.fillText(lb,lx+6,z.top+14);f.restore()}}}
 // ---------- controls ----------
 function stop(){if(timer){clearInterval(timer);timer=null}$('pl').textContent='Play'}
-function play(){if(timer)return stop();$('pl').textContent='Pause';timer=setInterval(()=>advance(Math.max(1,Math.round(+$('sp').value/5))),200)}
-for(const k in TFS){const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>setTf(k);$('tfs').appendChild(b)}
+const SPM=[['1','1m/s'],['5','5m/s'],['15','15m/s'],['60','1h/s'],['240','4h/s']],SPC=[['c1','1 candle/s'],['c2','2 candles/s'],['c5','5 candles/s'],['c10','10 candles/s']];
+function buildSp(){const el=$('sp'),old=el.value;const L=(TFS[tf]>1?SPC:[]).concat(SPM);el.innerHTML=L.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('');
+ let v=old;if(!L.some(o=>o[0]===v)){if(/^c\d+$/.test(old||'')){const n=+old.slice(1);v=(SPM.find(o=>+o[0]>=n)||SPM[SPM.length-1])[0]}else v='5'}el.value=v}
+function play(){if(timer)return stop();$('pl').textContent='Pause';let acc=0;timer=setInterval(()=>{const v=$('sp').value,c=v[0]==='c';acc+=(c?+v.slice(1):+v)/5;const n=Math.floor(acc);if(n<1)return;acc-=n;
+ if(c){for(let i=0;i<n&&timer;i++)nextBar()}else advance(n)},200)}
 function mark(){document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.k===tf))}
 $('pl').onclick=play;$('bm').onclick=()=>advance(1);$('b1').onclick=nextBar;
 $('th').onclick=()=>{setTheme(theme==='dark'?'light':'dark');saveStateSoon()};$('eh').onchange=()=>{setEH();dirty=1;saveStateSoon()};$('sp').addEventListener('change',saveStateSoon);
@@ -599,7 +653,7 @@ function centerOn(idx){const Wd=(chart.getSize(PN,'main')||{width:1000}).width,c
 function goToDrawing(id){const o=chart.getOverlayById(id);if(!o||!o.points||!o.points.length)return;
  const P=o.points.map(normPt).filter(p=>p.timestamp!==undefined);if(!P.length)return;const tmin=Math.min(...P.map(p=>p.timestamp)),tmax=Math.max(...P.map(p=>p.timestamp));let note='';
  const L0=chart.getDataList();if(L0.length&&tmax<L0[0].timestamp){                                  // older than the candles loaded on this timeframe -> use a bigger timeframe
-  const order=['1M','5M','15M','1H','4H','D','W'],tf0=tf;let reached=false;
+  const order=Object.keys(TFS).sort((a,b)=>TFS[a]-TFS[b]),tf0=tf;let reached=false;
   for(let i=order.indexOf(tf)+1;i<order.length;i++){setTf(order[i]);const L=chart.getDataList();if(L.length&&tmax>=L[0].timestamp){note=' (switched to '+order[i]+' to reach it)';reached=true;break}}
   if(!reached){setTf(tf0);st('That drawing is older than the price data you have, so it cannot be shown');return}}
  centerOn((tagToIdx(tmin)+tagToIdx(tmax))/2);
@@ -730,7 +784,8 @@ let coll=false,edit=null,edClk=0;
 const EDITABLE={wm:1,tim:1};
 function edHTML(k){return k==='wm'?'<div class="wme"><input id="wmT" placeholder="Title" spellcheck="false"><input id="wmS" placeholder="Subtitle | Subtitle" spellcheck="false"><small>Enter = done</small></div>'
  :'<div class="wme"><label>Offset (hours)<input id="toffI" type="number" step="0.5" style="width:70px"></label><small>+ later / - earlier &middot; Enter = done</small></div>'}
-function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(isOn(k)?'':' off')+'" data-k="'+k+'"><span class="ic">'+(isOn(k)?EYE:EYE_OFF)+'</span><span>'+n+'</span></div>'+(edit===k?edHTML(k):'')).join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
+const autoHid=k=>k==='tim'&&TFS[tf]>15;   // LIT - Timings hide themselves above 15 minutes
+function drawInd(){$('ind').innerHTML=(coll?'':IND.map(([k,n])=>'<div class="row'+(isOn(k)&&!autoHid(k)?'':' off')+'"'+(autoHid(k)?' title="Auto-hidden above 15 minutes"':'')+' data-k="'+k+'"><span class="ic">'+(isOn(k)&&!autoHid(k)?EYE:EYE_OFF)+'</span><span>'+n+'</span></div>'+(edit===k?edHTML(k):'')).join(''))+'<button class="chev" id="chv" title="Collapse">'+(coll?'\u2304':'\u2303')+'</button>'}
 function toggleVis(k){toggleVis0(k);saveStateSoon()}
 function toggleVis0(k){if(GROUP[k]){const v=isOn(k)?0:1;for(const g of GROUP[k])VIS[g]=v;drawInd();dirty=1;return}VIS[k]=VIS[k]?0:1;if(k==='eh'){if(VIS.eh){chart.createIndicator('EH',false,{id:'eh_pane',height:130});setEH()}else chart.removeIndicator('eh_pane','EH')}drawInd();dirty=1}
 $('ind').onclick=e=>{if(e.target.closest('#chv')){coll=!coll;return drawInd()}const k=e.target.closest('[data-k]');if(!k)return;const key=k.dataset.k;
@@ -752,8 +807,8 @@ addEventListener('keydown',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key===
  if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,kl=k.toLowerCase();
  if(k===' '){e.preventDefault();play()}else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?advance(1):nextBar()}
  else if(e.code.startsWith('Numpad'))numpad(e.code);
- else if(e.shiftKey&&/^Digit[1-7]$/.test(e.code))setTf(TK[e.code.slice(5)])
- else if(!e.shiftKey&&/^Digit[1-8]$/.test(e.code))tool(DT[e.code.slice(5)]);
+ else if(e.shiftKey&&/^Digit[1-8]$/.test(e.code))tool(DT[e.code.slice(5)])
+ else if(!e.shiftKey&&/^Digit[0-9]$/.test(e.code)){e.preventDefault();tfpShow(e.code.slice(5))}
  else if(TL[kl])tool(TL[kl]);
  else if(k==='Delete'||k==='Backspace'){if(allSel)deleteAll();else if(sel){chart.removeOverlay({id:sel});sel=null;updLbl();saveSoon()}}
  else if(kl==='k')setPick(!picking);else if(k==='Escape'&&picking)setPick(false);else if(kl==='l')$('th').click();else if(kl==='j')jdToggle();else if(kl==='e')toggleVis('eh');else if(kl==='g'){e.preventDefault();$('dt').focus()}else if(k==='?')hp()});
@@ -761,12 +816,12 @@ addEventListener('keyup',e=>{shiftDown=e.shiftKey;altDown=e.altKey;if(e.key==='A
 addEventListener('resize',()=>{chart.resize();dirty=1});try{new ResizeObserver(()=>{chart.resize();dirty=1}).observe($('wrap'))}catch(e){}
 (async()=>{
  let SV=null;try{SV=JSON.parse(LS.getItem('lit_state')||'null')}catch(e){}if(!SV||typeof SV!=='object')SV={};
- if(TFS[SV.tf])tf=SV.tf;                                                                    // timeframe
+ {const k=regTf(SV.tf);if(k)tf=k}buildSp();                                                                    // timeframe
  if(/^#[0-9a-f]{6}$/i.test(SV.col||'')){dcol=SV.col;$('col').value=SV.col}                   // drawing colour
  if(SV.eh&&[...$('eh').options].some(o=>o.value===SV.eh))$('eh').value=SV.eh;               // Entry Helper mode
  if(SV.sp&&[...$('sp').options].some(o=>o.value===SV.sp))$('sp').value=SV.sp;               // replay speed
  if(SV.vis&&typeof SV.vis==='object')for(const k of Object.keys(VIS))if(k!=='eh'&&SV.vis[k]!==undefined)VIS[k]=SV.vis[k]?1:0;
- mark();setTheme(SV.theme==='dark'?'dark':'light');drawInd();
+ mark();setTheme(SV.theme==='dark'?'dark':'light');inkOn=true;drawInd();
  try{META=await (await fetch('/data/meta.json')).json()}catch(e){META={}}
  const ps=await (await fetch('/api/pairs')).json();if(!ps.length)return st('No data found. Run: node build-data.js');
  const ord=p=>baseOf(p)+' '+(p.includes('-')?'1':'0')+p;ps.sort((a,b)=>ord(a).localeCompare(ord(b)));          // a symbol's sources sit next to each other
